@@ -35,7 +35,7 @@ For entry that also avoids browser fields and plaintext `.env` storage, open a *
 On Windows, the simpler option is to double-click **setup-api-key.bat** in this folder. It keeps the terminal open and explains the hidden prompts. If using PowerShell directly:
 
 ```powershell
-cd "C:\Users\virad\Desktop\Autonomous Coder"
+cd rivet-code-integrity
 python manage_key.py --provider groq
 ```
 
@@ -145,7 +145,7 @@ node --check web/app.js
 
 The suite uses temporary checkouts and a loopback test server. On a host sandbox that forbids networking or file replacement, run it in a normal local terminal. One real symlink test skips if Windows does not permit symlink creation. No test calls a live LLM API.
 
-The [checklist](CHECKLIST.md) tracks completed Stage 1–2 implementation and deferred Stage 3: remote sandbox execution, richer dataflow/dependency intelligence and adversarial AI-agent testing. See [the acceptance record](docs/VALIDATION.md) for automated and browser verification, screenshots and remaining limits.
+The [checklist](CHECKLIST.md) tracks completed Stage 1–2 implementation and Stage 3 progress: differential tests, reviewed reproductions, remote sandbox execution, richer dataflow/dependency intelligence and adversarial AI-agent testing. See [the acceptance record](docs/VALIDATION.md) for automated and browser verification, screenshots and remaining limits.
 
 ## Source layout
 

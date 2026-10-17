@@ -93,7 +93,7 @@ Never call a patch production-proven merely because it parses. Receipts distingu
 - [x] Browser-confirmed onboarding, provider errors, architecture, run history, command search, cross-scan patch history and mobile layout.
 - [x] Final browser screenshot and detailed evidence saved in docs/VALIDATION.md.
 - [x] Sample checkout restored; a verified sample patch remains reviewable. Temporary preview servers stopped after QA.
-- [x] At initial acceptance, Stage 2–3 were deferred. Stage 2 implementation is now complete; Stage 3 remains deferred. Initial acceptance preceded private key setup; live validation is recorded below.
+- [x] At initial acceptance, Stage 2–3 were deferred. Stage 2 implementation is now complete; Stage 3 is in progress. Initial acceptance preceded private key setup; live validation is recorded below.
 
 ## Key privacy follow-up
 
@@ -142,4 +142,4 @@ Never call a patch production-proven merely because it parses. Receipts distingu
 - [x] Full suite: 158 tests, 157 passed, one Windows symlink-privilege skip; final targeted reproduction/worker guards and compile/JS checks recorded in docs/VALIDATION.md.
 - [ ] Wire isolated jobs into Patch Studio and validate real rootless Linux isolation. Docker is absent on this development host; fixture metadata is not live sandbox evidence.
 - [x] User authorized GitHub use; created private Shivamviradia7/rivet-code-integrity and verified existing Git credential-helper access without inspecting tokens.
-- [ ] Upload the reviewed allowlisted project files and verify remote contents/exclusions.
+- [x] Uploaded 98 reviewed allowlisted project files to private GitHub main; verified remote source commit 5b0f617 and credential/runtime exclusions, then recorded publication evidence.
