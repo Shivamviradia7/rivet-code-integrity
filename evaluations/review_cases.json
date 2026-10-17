@@ -1,0 +1,320 @@
+{
+  "version": 1,
+  "description": "Small synthetic regression set authored for Rivet. Includes paired positive/negative cases and explicit policy cases; not a representative production benchmark.",
+  "cases": [
+    {
+      "id": "eval-untrusted",
+      "files": {
+        "app.py": "def parse(value):\n    return eval(value)\n"
+      },
+      "expected": [
+        {
+          "path": "app.py",
+          "line": 2,
+          "rule": "security.dynamic-execution",
+          "category": "security"
+        }
+      ]
+    },
+    {
+      "id": "eval-constant",
+      "files": {
+        "app.py": "VALUE = eval('1 + 1')\n"
+      },
+      "expected": []
+    },
+    {
+      "id": "sql-interpolation",
+      "files": {
+        "app.py": "def users(db, name):\n    return db.execute(f\"SELECT id FROM users WHERE name = '{name}'\")\n"
+      },
+      "expected": [
+        {
+          "path": "app.py",
+          "line": 2,
+          "rule": "security.sql-interpolation",
+          "category": "security"
+        }
+      ]
+    },
+    {
+      "id": "sql-bound-parameters",
+      "files": {
+        "app.py": "def users(db, name):\n    return db.execute('SELECT id FROM users WHERE name = ?', (name,))\n"
+      },
+      "expected": []
+    },
+    {
+      "id": "shell-dynamic",
+      "files": {
+        "app.py": "import subprocess\ndef run(command):\n    return subprocess.run(command, shell=True)\n"
+      },
+      "expected": [
+        {
+          "path": "app.py",
+          "line": 3,
+          "rule": "security.shell-injection",
+          "category": "security"
+        }
+      ]
+    },
+    {
+      "id": "shell-argument-array",
+      "files": {
+        "app.py": "import subprocess\ndef run(name):\n    return subprocess.run(['echo', name], shell=False)\n"
+      },
+      "expected": []
+    },
+    {
+      "id": "tls-disabled",
+      "files": {
+        "app.py": "import requests\ndef fetch(url):\n    return requests.get(url, timeout=5, verify=False)\n"
+      },
+      "expected": [
+        {
+          "path": "app.py",
+          "line": 3,
+          "rule": "security.tls-verification",
+          "category": "security"
+        }
+      ]
+    },
+    {
+      "id": "tls-enabled",
+      "files": {
+        "app.py": "import requests\ndef fetch(url):\n    return requests.get(url, timeout=5, verify=True)\n"
+      },
+      "expected": []
+    },
+    {
+      "id": "requests-no-timeout",
+      "files": {
+        "app.py": "import requests\ndef fetch(url):\n    return requests.get(url)\n"
+      },
+      "expected": [
+        {
+          "path": "app.py",
+          "line": 3,
+          "rule": "performance.http-timeout",
+          "category": "performance"
+        }
+      ]
+    },
+    {
+      "id": "requests-timeout",
+      "files": {
+        "app.py": "import requests\ndef fetch(url):\n    return requests.get(url, timeout=5)\n"
+      },
+      "expected": []
+    },
+    {
+      "id": "httpx-default-timeout",
+      "files": {
+        "app.py": "import httpx\ndef fetch(url):\n    return httpx.get(url)\n"
+      },
+      "expected": []
+    },
+    {
+      "id": "httpx-disabled-timeout",
+      "files": {
+        "app.py": "import httpx\ndef fetch(url):\n    return httpx.get(url, timeout=None)\n"
+      },
+      "expected": [
+        {
+          "path": "app.py",
+          "line": 3,
+          "rule": "performance.http-timeout",
+          "category": "performance"
+        }
+      ]
+    },
+    {
+      "id": "yaml-unsafe",
+      "files": {
+        "app.py": "import yaml\ndef load(text):\n    return yaml.unsafe_load(text)\n"
+      },
+      "expected": [
+        {
+          "path": "app.py",
+          "line": 3,
+          "rule": "security.unsafe-yaml",
+          "category": "security"
+        }
+      ]
+    },
+    {
+      "id": "yaml-safe",
+      "files": {
+        "app.py": "import yaml\ndef load(text):\n    return yaml.safe_load(text)\n"
+      },
+      "expected": []
+    },
+    {
+      "id": "quadratic-scan",
+      "files": {
+        "app.py": "def pairs(items):\n    result = []\n    for left in items:\n        for right in items:\n            result.append((left, right))\n    return result\n"
+      },
+      "expected": [
+        {
+          "path": "app.py",
+          "line": 4,
+          "rule": "performance.nested-iteration",
+          "category": "performance"
+        }
+      ]
+    },
+    {
+      "id": "linear-scan",
+      "files": {
+        "app.py": "def ids(items):\n    return [item.id for item in items]\n"
+      },
+      "expected": []
+    },
+    {
+      "id": "unused-private-helper",
+      "files": {
+        "app.py": "def _old_helper(value):\n    return value + 1\n\ndef current(value):\n    return value\n"
+      },
+      "expected": [
+        {
+          "path": "app.py",
+          "line": 1,
+          "rule": "dead.private-helper",
+          "category": "dead_code"
+        }
+      ]
+    },
+    {
+      "id": "used-private-helper",
+      "files": {
+        "app.py": "def _helper(value):\n    return value + 1\n\ndef current(value):\n    return _helper(value)\n"
+      },
+      "expected": []
+    },
+    {
+      "id": "registered-private-hook",
+      "files": {
+        "app.py": "@register\ndef _on_event(value):\n    return value\n"
+      },
+      "expected": []
+    },
+    {
+      "id": "forbidden-boundary",
+      "files": {
+        "domain/account.py": "from infra.db import load\n",
+        "infra/db.py": "def load():\n    return 1\n"
+      },
+      "policies": {
+        "boundaries": [
+          {
+            "from": "domain/*",
+            "to": "infra/*",
+            "reason": "Use an interface"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "path": "domain/account.py",
+          "line": 1,
+          "rule": "architecture.boundary",
+          "category": "architecture"
+        }
+      ]
+    },
+    {
+      "id": "allowed-boundary",
+      "files": {
+        "domain/account.py": "from contracts.db import load\n",
+        "contracts/db.py": "def load():\n    return 1\n"
+      },
+      "policies": {
+        "boundaries": [
+          {
+            "from": "domain/*",
+            "to": "infra/*",
+            "reason": "Use an interface"
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "dom-raw-html",
+      "files": {
+        "app.js": "export function render(node, userInput) {\n  node.innerHTML = userInput;\n}\n"
+      },
+      "expected": [
+        {
+          "path": "app.js",
+          "line": 2,
+          "rule": "security.dom-html",
+          "category": "security"
+        }
+      ]
+    },
+    {
+      "id": "dom-text",
+      "files": {
+        "app.js": "export function render(node, userInput) {\n  node.textContent = userInput;\n}\n"
+      },
+      "expected": []
+    },
+    {
+      "id": "aliased-request",
+      "files": {
+        "app.py": "from requests import get as download\ndef fetch(url):\n    return download(url)\n"
+      },
+      "expected": [
+        {
+          "path": "app.py",
+          "line": 3,
+          "rule": "performance.http-timeout",
+          "category": "performance"
+        }
+      ]
+    },
+    {
+      "id": "sql-query-variable",
+      "files": {
+        "app.py": "def users(db, name):\n    query = f\"SELECT id FROM users WHERE name = '{name}'\"\n    return db.execute(query)\n"
+      },
+      "expected": [
+        {
+          "path": "app.py",
+          "line": 3,
+          "rule": "security.sql-interpolation",
+          "category": "security"
+        }
+      ]
+    },
+    {
+      "id": "sql-format-call",
+      "files": {
+        "app.py": "def users(db, name):\n    return db.execute(\"SELECT id FROM users WHERE name = '{}'\".format(name))\n"
+      },
+      "expected": [
+        {
+          "path": "app.py",
+          "line": 2,
+          "rule": "security.sql-interpolation",
+          "category": "security"
+        }
+      ]
+    },
+    {
+      "id": "dom-literal-markup",
+      "files": {
+        "app.js": "export function render(node) {\n  node.innerHTML = \"<strong>Welcome</strong>\";\n}\n"
+      },
+      "expected": []
+    },
+    {
+      "id": "eval-word-in-string",
+      "files": {
+        "app.js": "export const help = \"Never use eval(userInput)\";\n"
+      },
+      "expected": []
+    }
+  ]
+}

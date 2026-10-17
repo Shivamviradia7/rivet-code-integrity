@@ -1,0 +1,130 @@
+# Rivet acceptance record
+
+Latest completed stage: **0.2.0**; current Stage 3 development: **0.3.0-dev**. Stage 2 implementation/local acceptance is complete; see [the requirement-by-requirement audit](STAGE2_AUDIT.md). Earlier dated slice records below remain historical evidence, including their then-deferred scope.
+
+Date: 17 October 2026. Host: Windows, Python 3.11, optional bundled Node.js. Initial acceptance used mocked cloud transports. A later live validation used the user's privately configured key through the app; see below.
+
+## Automated verification
+
+`python -m unittest discover -s tests -v`: **49 tests, 48 passed, 1 skipped**.
+
+The skipped test attempts to create a real filesystem symlink; this Windows account does not permit that operation. A separate simulated reparse-boundary test passes. Live junction/symlink behavior should also be exercised on a host with the necessary privileges.
+
+Coverage includes:
+
+- Actual bundled repository analysis across security, performance, private-helper candidates and import boundaries.
+- Python alias handling, HTTPX default timeout suppression, forwarded-options suppression, relative Python/JS imports, cycles and baseline drift.
+- Git change-scoped analysis with context retained from unchanged files.
+- File limits, secret/generated exclusions, traversal rejection and reparse boundary checks.
+- Deterministic patch creation, actual trusted sample tests, apply and exact-byte revert.
+- Stale source, changed dependencies/policy, failed syntax, unchanged target and new severe local findings blocking apply.
+- Failed/untrusted test execution, partial multi-file rollback, CRLF preservation and final-newline diff export.
+- Persistent suppression feedback, restart storage, no auto-trust of commands from repository files.
+- Cloud review, filtering, fabricated-path rejection, quota failure retaining local results and AI SQL patch workflow through controlled fixtures.
+- Cloud-only findings requiring both a counterexample review and trusted tests.
+- Mocked Groq, Gemini and OpenRouter transports, strict schema validation, malformed output rejection, cache use, redaction, quota errors, free-only routing and Windows-protected key storage.
+- Real loopback HTTP tests for assets, bootstrap, CSP, Host/Origin checks, CSRF tokens and protected static paths.
+
+`node --check web/app.js` and `python -m compileall -q app.py rivet` also pass. The complete integration suite was run outside the execution sandbox because that sandbox forbids loopback sockets and atomic replacement of some temporary files. Tests use disposable local checkouts and never call a live model.
+
+## Browser acceptance
+
+The app was exercised in the Codex in-app browser against its loopback server:
+
+1. Opened the real seeded scan and inspected source context for the TLS finding.
+2. Generated the exact local patch and inspected the aligned side-by-side diff.
+3. Enabled the trusted sample test command; syntax, rule recheck, severe-regression scan and all **six sample contract tests** passed.
+4. Applied the patch through the UI and observed the finding move to resolved.
+5. Reverted it through the UI and verified source restoration and persistence after reload.
+6. Opened a checkout through onboarding, started another full scan and observed completed findings/coverage.
+7. Verified provider settings, actionable missing-consent feedback, architecture map, run history and cross-scan patch history.
+8. Exercised command-menu search. Tested a 390px mobile viewport, navigation and absence of document horizontal overflow; reset the viewport afterward.
+9. Checked the final compact desktop diff and visible apply controls. The browser console reported no warnings or errors.
+
+The sample checkout is restored. A later verification receipt and ready patch remain available for trying the workflow. The final screenshot is a real browser capture: [patch review](screenshots/rivet-patch.jpg).
+
+## What this does not establish
+
+Mocked cloud transports validate integration contracts. The later live sample scan establishes connectivity and one successful structured review, not a measurement of model reasoning quality or general free-account availability. Free quotas, models, privacy terms and access eligibility may change.
+
+Local rules are bounded inspection, not exhaustive static analysis. Test copies are not OS sandboxes. Structural and regression-tested receipts explicitly describe checks performed, not proof of production correctness. TypeScript/JSX edits without a supported parser remain export-only. GitHub/GitLab webhooks, paid models, cloud storage and remote sandbox runners remain unchecked Stage 2–3 work in CHECKLIST.md.
+
+## Credential privacy follow-up
+
+`python -m unittest tests.test_key_privacy tests.test_product.ProviderCase -v`: **16 targeted tests passed** after adding hidden terminal setup and exact authentication-key scrubbing. These cover DPAPI ciphertext-only storage, metadata-only settings responses, no consent changes, refusal of non-interactive/echoing input, mismatched entry, encryption failure without a plaintext fallback, and removal of a reflected authentication key from prompts/results/cache. All keys are dummy fixtures in temporary directories; no real user key was entered or inspected. See [key privacy](KEY_PRIVACY.md) for the isolation limit.
+
+## Live provider activation
+
+The user privately saved a Groq key with the terminal helper. The website reported Windows-protected storage with an empty key input. Cloud review was enabled through the website, and the real connection test passed for `openai/gpt-oss-120b` with a reported 0.5-second latency.
+
+Live testing exposed a Groq edge-firewall rejection of Python's default HTTP client identification and a strict JSON generation failure on the full review. Requests now identify the app as `Rivet/0.1`. Groq uses a 4,096-token output budget; on a structured-generation HTTP 400 it retries once in JSON mode with the same schema enforced locally before acceptance, caching or display. Errors expose fixed categories rather than upstream payloads. Seventeen targeted provider/privacy tests pass, including retry and invalid-output rejection.
+
+A subsequent full sample scan completed in the browser: **9 files inventoried, 9 in scope, 9 cloud-reviewed, zero omitted**, one logical cloud call and **3,374 reported tokens**. The inbox displayed a confirmed cloud assessment with a source-specific explanation. No sample source changes were applied. This live check used the encrypted credential internally; the key value was never viewed or logged by the agent. The receipt is a real browser capture: [live cloud review](screenshots/groq-live-review.jpg).
+
+Full regression suite after these fixes: `python -m unittest discover -s tests -q` — **57 tests, 56 passed, one Windows symlink-privilege skip**. Automated tests continue to use dummy credentials and mocked providers.
+
+## Stage 2 repository automation slice
+
+Implemented the isolated webhook receiver, provider connections, durable jobs, bounded remote archives, changed-file reviews, coverage-aware gates, exact-head/base checks, optional status publication and CI CLI. Full Stage 2 completion is not claimed; remaining work stays unchecked in CHECKLIST.md.
+
+Both GitHub and GitLab were exercised through real disposable loopback HTTP fixtures from event authentication through archive retrieval, actual AST inspection, gate computation and status payloads. Tests cover replay and semantic deduplication, mismatched repository identity, disabled forks, incomplete coverage, invalid headers without credential leakage, source collisions/links/limits, restart recovery, remote snapshot immutability, and CI exit codes. Remote snapshots explicitly avoid parent-checkout git state. A real RSA signature test uses only a generated dummy key and verifies JWT claims, signature and repository-scoped installation-token permissions with a controlled token exchange.
+
+Final suite for this slice: **75 tests, 74 passed, one Windows symlink-privilege skip**, run with the optional cryptography package loaded from an ignored test-only directory. The default runtime remains dependency-free; install requirements-stage2.txt only for GitHub App private-key signing. `node --check web/app.js` and Python compile checks passed.
+
+Browser checks: the user's actual workbench displayed the new Integrations screen; an invalid empty connection was rejected. A separate disposable fixture workbench displayed both vendor review jobs and passed/failed gate states. A failed review receipt opened the exact pinned source findings, showed the remote snapshot badge, and exposed no Run analysis action. Connection threshold changes persisted after reload. The fixture workbench was separate from the user's encrypted credentials and storage. Screenshot: [Integrations](screenshots/stage2-integrations.jpg).
+
+No live GitHub/GitLab installation, TLS webhook endpoint, remote status write or paid model call was performed. Setup and permissions are documented in [repository automation](INTEGRATIONS.md). Local-only operation remains the default.
+
+## Stage 2 model routing and evaluations
+
+Implemented optional OpenAI Responses and Anthropic Messages adapters, strict local schema validation, refusal/truncation handling, explicit billing consent, daily paid request-attempt limits, independent author/reviewer routes, and routing-bound verification receipts. No paid requests were made. Current contracts and setup are documented in [model routing](MODEL_ROUTING.md).
+
+`python -c "import sys,unittest; sys.path.insert(0,'test-results/optional-deps'); r=unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.discover('tests')); sys.exit(not r.wasSuccessful())"`: **89 tests, 88 passed, one Windows symlink-privilege skip**. New tests cover both paid request/response shapes, no-store OpenAI requests, disabled billing, daily limits including retries/cache behavior and concurrency, route-specific consent, cross-provider key scrubbing, reviewer identity changes, changed-policy apply rejection, evaluation scoring and incomplete cloud receipts. Tests use dummy credentials and controlled transports.
+
+The local versioned 28-case evaluation completed with **12 true positives, 2 false positives and 2 false negatives**, precision/recall/F1 **85.7%**. The [baseline receipt](evaluation-baseline.json) retains dataset hash and all discrepancies. Indirect SQL expressions are missed; safe DOM markup and `eval` inside a JS string are noisy. This small synthetic set measures regression behavior, not production accuracy. No cloud model quality claim follows from these local metrics.
+
+Browser acceptance on the user's workbench: ran the complete local suite, observed matching metrics, and opened the indirect-SQL missed-label receipt. No provider calls occurred. In a separate disposable workbench, an explicit author route saved with source and paid consent off and persisted after reload; requiring independence with identical inherited routes returned an actionable error. The paid-provider UI showed billing off and zero attempts. The user's actual Groq key/default routing were left untouched. Screenshot: [evaluation results](screenshots/stage2-evaluations.jpg). JavaScript syntax and Python compile checks passed.
+
+Follow-up race checks: changing the inherited default model or changing routing during verification blocks an AI patch's receipt. Route saves carry a revision, and receipts bind both default configuration and explicit routing. The final suite after these checks is **90 tests, 89 passed, one Windows privilege skip**. A live browser connection test after the adapter/routing changes again passed on the existing free Groq model: structured JSON, reported latency **0.7 seconds**. The encrypted key input remained blank; paid requests stayed at zero.
+
+## Stage 2 team access and shared storage
+
+Implemented opt-in workspace accounts and viewer/reviewer/maintainer/owner roles, hidden terminal account provisioning, PBKDF2 password hashes, opaque server-side sessions, idle/absolute expiry, persisted login throttles, per-session CSRF, logout/revocation, last-owner protection, actor-attributed audit and shared feedback across remote snapshots. Personal mode remains the default. PostgreSQL is an optional JSONB record backend; migration supports dry run, atomic commit, digest verification, reverse copy, and failure rollback while excluding credentials and active sessions. Setup/limits are in [Team access](TEAM.md).
+
+Full regression run with optional dependencies and the disposable SQL fixture: **114 tests, 113 passed, one Windows symlink-privilege skip**. Real psycopg tests exercised JSONB reads/writes, transaction rollback, account sessions, actual AST scans and SQLite → PostgreSQL-compatible → SQLite migration. The fixture was ElectricSQL PGlite 0.5.10 with its socket server 0.2.13, reachable only on loopback; psycopg 3.3.6 was loaded from an ignored test folder. This is actual SQL/protocol evidence, not a mock, but it does not establish production Postgres concurrency, cloud permissions or live TLS certificate validation.
+
+Browser acceptance used a separate disposable team workspace with copied sample source and clearly named fixture accounts. A viewer signed in, inspected evidence, retained disabled mutation controls after source refresh/reload, and saw only role-appropriate settings. An owner inspected members/audit, was prevented from demoting the last owner, disabled a fixture account and observed an actor-attributed access-change event. The disabled account could not sign in. Screenshot: [team fixture](screenshots/stage2-team-fixture.jpg). An initial detail refresh incorrectly re-enabled viewer buttons; the browser check caught it, and role controls are now reapplied after detail rendering. The API rejected unauthorized actions throughout.
+
+The actual user's workbench remains in personal mode with SQLite and its existing encrypted Groq credential. No real team accounts, public origin, remote database, external permissions or paid requests were configured. Temporary fixtures are separate from the user's data. JavaScript syntax and Python compile checks pass.
+
+After the full run, **30 targeted team/PostgreSQL/credential tests passed** with the final deployment-boundary changes: HTTPS mode requires `__Host-` Secure session cookies and rejects unprefixed cookies; remote `hostaddr` cannot bypass TLS verification by naming a loopback host. Hidden API-key setup now honors the configured backend. Local browser sign-in uses the loopback cookie variant.
+
+## Stage 2 workflow completion
+
+The final workflow slice adds verified draft PR/MR publication, selected issue and MCP-resource text, a read-only MCP stdio bridge, and opt-in app-local schedules. The [Stage 2 audit](STAGE2_AUDIT.md) maps every requirement to delivered behavior and evidence; [workflows](WORKFLOWS.md) explains setup and limits.
+
+Full suite: **130 tests, 129 passed, one Windows symlink-privilege skip**, with optional cryptography/psycopg and a disposable PGlite SQL/socket fixture. New coverage includes both vendor branch/draft payloads, parent/mode/preimage guards, interrupted publication reconciliation without duplicate requests, actor-bound preview expiry, stale context, permission revocation, manual/due/busy scans, owner-only HTTP writes, read-only SQLite/SQL and a real MCP CLI subprocess handshake. Final metadata/permission/UTF-8-bound changes passed **36 targeted tests**. Compile/JS syntax checks pass. No automated test calls a live model or real vendor mutation.
+
+Browser: save a disabled daily schedule and run once; observe completed scan with failed gate for known sample findings; import a bounded MCP resource with cloud off; fetch a dummy issue; block stale-context publication; reverify; review exact branch/head/description; create a dummy GitHub draft and retain Open draft after reload. Fixtures are isolated from the user's store/key. See [automation](screenshots/stage2-automation.jpg), [preview](screenshots/stage2-draft-preview-fixture.jpg), and [published diff](screenshots/stage2-published-fixture.jpg). Fixture request URLs are simulated, not real artifacts.
+
+The actual localhost workbench runs 0.2.0 and exposes Automation; see [real workspace](screenshots/stage2-workspace.jpg). Personal SQLite and existing free Groq remain configured; no private credential value was inspected. Real external app/TLS installation, paid-provider inference and cloud Postgres deployment were not activated. Stage 3 remains deferred.
+
+## Stage 3 differential verification milestone
+
+Full suite with optional dependencies and disposable SQL fixture: **142 tests, 141 passed, one Windows symlink-privilege skip**. Actual subprocess tests verify separate baseline/patched contracts, baseline-failed versus new-regression classification, side-effect separation, no inherited provider/home environment, output/time limits, benchmark trust, paired ordering, malformed/nonfinite/noisy metric rejection, metric drift, total deadlines and policy invalidation. Numeric protocol fixtures are not evidence of a speedup.
+
+Browser acceptance used a separate temporary catalog source/store with no credentials. Its owner-configured benchmark remained off until explicitly trusted and selected alongside tests. Five actual contract tests passed on baseline and patched source. Three independently executed benchmark samples measured medians **8.93102 ms** and **0.042725 ms**, a **-99.522%** change for the synthetic 600-integer collision-count workload only. All raw samples, command output and source/policy receipts persisted through reload. The original checkout was not patched. Screenshots: [baseline/patched evidence](screenshots/stage3-differential-fixture.jpg), [measurements](screenshots/stage3-benchmark-fixture.jpg).
+
+Local copies are not OS sandboxes and impose no hard CPU/memory/network boundary. No remote isolation, generated exploit reproduction, broad production benchmark or full Stage 3 completion is claimed. See [the Stage 3 plan](STAGE3.md) and [verification setup](VERIFICATION.md) for remaining scope.
+
+The actual workbench was browser-confirmed as 0.3.0-dev with its Groq setup retained. A local TLS sample patch passed six baseline and six patched contract tests in 0.6 seconds without cloud calls or source apply. A ready receipt remains reviewable. [Real workspace evidence](screenshots/stage3-live-verification.jpg).
+
+## Stage 3 reproductions and remote-runner foundation
+
+Full suite with optional dependencies and disposable SQL: **158 tests, 157 passed, one Windows symlink-privilege skip**. Following final prompt bounds, assertion classification, PID/seccomp enforcement and stale-container admission changes, **16 targeted reproduction/worker tests passed**. Python compile and JavaScript syntax checks passed.
+
+The browser used a temporary source/store without credentials: manual draft → refuse missing execution acknowledgment → exact revision approval → six passing compatibility tests on both copies → original AssertionError and proposed success. The probe observes the fake transport's verification flag and makes no network call. It is not an exploit demonstration. Screenshot: [reproduction fixture](screenshots/stage3-reproduction-fixture.jpg). An error path initially re-enabled an unavailable AI button; controls now restore their original disabled state, browser-rechecked after rejection.
+
+Remote acceptance is currently authenticated HTTP/protocol and Docker command-contract fixtures. Tests cover source opt-in, fixed HTTPS origin, path/byte limits, exact request/hash/image binding, secret-safe result normalization, missing isolation rejection, constrained create/start/inspect/remove contracts and cleanup quarantine. Bounded stdin streaming is exercised by an actual subprocess. **No Docker is installed here and no live remote sandbox has run.** Workbench remote orchestration and a dedicated rootless Linux enforcement/cleanup test remain required; see REMOTE_RUNNER.md. No host fallback exists.
+
+The user authorized GitHub creation. A private repository was created at Shivamviradia7/rivet-code-integrity and verified through the signed-in website. Existing Git credential-helper access worked without exposing a token. Local Git initialization preserved all working files and confirmed `.env`, `.data`, generated caches and test-results exclusions. Publication validation is recorded after the reviewed allowlist upload.

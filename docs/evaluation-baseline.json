@@ -1,0 +1,359 @@
+{
+  "id": "eval_48eeb075d73c",
+  "status": "completed",
+  "mode": "local",
+  "createdAt": "2026-10-17T14:30:31Z",
+  "datasetHash": "6257be7a6614c38cd1ee9b61f7bc1744d2936db3e229501ddc7bc786e04b5a20",
+  "datasetVersion": 1,
+  "caseLimit": 28,
+  "cases": [
+    {
+      "id": "eval-untrusted",
+      "truePositive": 1,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "eval-constant",
+      "truePositive": 0,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "sql-interpolation",
+      "truePositive": 1,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "sql-bound-parameters",
+      "truePositive": 0,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "shell-dynamic",
+      "truePositive": 1,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "shell-argument-array",
+      "truePositive": 0,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "tls-disabled",
+      "truePositive": 1,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "tls-enabled",
+      "truePositive": 0,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "requests-no-timeout",
+      "truePositive": 1,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "requests-timeout",
+      "truePositive": 0,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "httpx-default-timeout",
+      "truePositive": 0,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "httpx-disabled-timeout",
+      "truePositive": 1,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "yaml-unsafe",
+      "truePositive": 1,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "yaml-safe",
+      "truePositive": 0,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "quadratic-scan",
+      "truePositive": 1,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "linear-scan",
+      "truePositive": 0,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "unused-private-helper",
+      "truePositive": 1,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "used-private-helper",
+      "truePositive": 0,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "registered-private-hook",
+      "truePositive": 0,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "forbidden-boundary",
+      "truePositive": 1,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "allowed-boundary",
+      "truePositive": 0,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "dom-raw-html",
+      "truePositive": 1,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "dom-text",
+      "truePositive": 0,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "aliased-request",
+      "truePositive": 1,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "unexpected": [],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "sql-query-variable",
+      "truePositive": 0,
+      "falsePositive": 0,
+      "falseNegative": 1,
+      "unexpected": [],
+      "missed": [
+        {
+          "path": "app.py",
+          "line": 3,
+          "rule": "security.sql-interpolation",
+          "category": "security"
+        }
+      ],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "sql-format-call",
+      "truePositive": 0,
+      "falsePositive": 0,
+      "falseNegative": 1,
+      "unexpected": [],
+      "missed": [
+        {
+          "path": "app.py",
+          "line": 2,
+          "rule": "security.sql-interpolation",
+          "category": "security"
+        }
+      ],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "dom-literal-markup",
+      "truePositive": 0,
+      "falsePositive": 1,
+      "falseNegative": 0,
+      "unexpected": [
+        {
+          "path": "app.js",
+          "line": 2,
+          "rule": "security.dom-html",
+          "title": "Raw HTML reaches a DOM sink"
+        }
+      ],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    },
+    {
+      "id": "eval-word-in-string",
+      "truePositive": 0,
+      "falsePositive": 1,
+      "falseNegative": 0,
+      "unexpected": [
+        {
+          "path": "app.js",
+          "line": 1,
+          "rule": "security.js-eval",
+          "title": "Dynamic JavaScript execution"
+        }
+      ],
+      "missed": [],
+      "complete": true,
+      "cloudStatus": "disabled",
+      "errors": []
+    }
+  ],
+  "usage": [],
+  "complete": true,
+  "finishedAt": "2026-10-17T14:30:31Z",
+  "durationMs": 235,
+  "metrics": {
+    "truePositive": 12,
+    "falsePositive": 2,
+    "falseNegative": 2,
+    "precision": 0.8571428571428571,
+    "recall": 0.8571428571428571,
+    "f1": 0.8571428571428571
+  }
+}

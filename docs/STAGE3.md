@@ -1,0 +1,35 @@
+# Stage 3 — verification at scale
+
+Status: in progress, beginning 17 October 2026. The full Stage 3 roadmap remains in scope; completion requires a requirement-by-requirement audit and evidence for all five pillars below. The free local default and private provider setup remain supported.
+
+## Delivery sequence
+
+1. **Differential verification.** Execute explicitly trusted regression commands on isolated baseline/patched source copies; retain both outcomes and block a failing baseline. Add opt-in repeated benchmark commands with structured measurements, source/policy fingerprints, bounded execution/logs, and visible noise/regression results. Add reviewed generated reproductions with fail-before/pass-after evidence. Local copies are not OS sandboxes.
+2. **Remote isolation.** Provide an opt-in authenticated runner protocol and deployable worker with ephemeral per-job environments, no provider/SCM secrets, disabled network, CPU/memory/PID/time/output budgets, immutable source bundles and hash-bound results. Fail closed if isolation is unavailable. Provisioning a remote host remains operator-controlled and may have costs; never silently execute remote source locally. Validate protocol fixtures separately from real isolation.
+3. **Analysis depth.** Add optional real language parsers and bounded interprocedural dataflow, dependency manifests/locks, explicit free advisory-feed queries, reachability evidence and CycloneDX SBOM export. Keep unsupported/dynamic cases visible and never equate missing evidence with safety. No package installation or project build during inspection.
+4. **Cross-repository policies.** Add explicit repository groups/contracts, versioned architecture history and security policies with enforcement, provenance, audit and enterprise deployment documentation. Preserve repository/source access boundaries and public-host allowlists.
+5. **Adversarial verification.** Add opt-in AI-system evaluation suites against explicitly authorized test deployments, bounded fixtures/multi-turn probes, success/failure evidence, rate budgets and secret-safe receipts. Generated adversarial text is data, not authority to access new targets or tools.
+
+Every pillar needs backend/API/UI/operator documentation, meaningful negative tests and end-to-end acceptance. A working slice does not complete Stage 3. External installations must be reported separately from live evidence; no paid API or cloud resource is activated automatically.
+
+## Contracts researched before implementation
+
+- [Python subprocess](https://docs.python.org/3/library/subprocess.html): timeouts require explicit child cleanup, and buffered communicate output can grow without bounds. The local executor therefore bounds retained/output bytes and records timeout/cleanup failures. Commands remain operator-trusted and do not provide resource isolation.
+- [Docker resource limits](https://docs.docker.com/engine/containers/resource_constraints), [container creation](https://docs.docker.com/reference/cli/docker/container/create/) and [rootless limitations](https://docs.docker.com/engine/security/rootless/tips/): defaults do not establish CPU/memory isolation; the future worker must verify supported enforcement and reject unavailable limits. A remote container is not assumed equivalent to a hostile multi-tenant microVM.
+- [OSV API](https://google.github.io/osv.dev/api/) and [batch contract](https://google.github.io/osv.dev/post-v1-querybatch/): no API key is required; batch results contain IDs/modified timestamps with per-query pagination. Querying private package coordinates must be separately opted in. Advisory failure/pagination cannot become a clean bill of health. Feed/reachability/SBOM work remains pending.
+
+Initial milestone acceptance will record baseline/patched outcomes, benchmark samples/medians/tolerance, deliberate failures, bounded logs, unchanged source, and browser receipts. Subsequent milestones will update this document and CHECKLIST.md with evidence rather than checking off unimplemented umbrella requirements.
+
+## Differential verification milestone
+
+Implemented baseline/patched test receipts, failing-baseline rejection, new-regression classification, bounded command output/time, opt-in repeated benchmark configuration, median/noise/tolerance gates, fresh alternating source copies and policy-bound results. The browser exercised real standard-library contract tests and a clock-measured catalog optimization in a disposable workspace. Details and limits: [verification guide](VERIFICATION.md).
+
+Full regression evidence: **142 tests, 141 passed, one Windows symlink-privilege skip**, including optional cryptography and real psycopg/SQL against the disposable loopback PGlite fixture. JavaScript syntax and Python compile checks passed. Captures: [differential tests](screenshots/stage3-differential-fixture.jpg), [runtime measurements](screenshots/stage3-benchmark-fixture.jpg). No paid calls or real remote runner were used. This milestone completes two implementation gates, not Stage 3 or its full regression/reproduction/runtime pillar.
+
+The actual workbench was browser-confirmed as 0.3.0-dev with its Groq setup retained. A local TLS sample patch passed six baseline and six patched contract tests in 0.6 seconds without cloud calls or source apply. A ready receipt remains reviewable. [Real workspace evidence](screenshots/stage3-live-verification.jpg).
+
+## Reproduction and remote-worker foundation
+
+Python manual/AI drafts, exact-source owner review and approval, compatibility prerequisites and actual fail-before/pass-after observations are implemented. The browser sample retains six passing compatibility tests on both copies while the same reviewed probe fails by assertion before and passes afterward. See [probe workflow](REPRODUCTIONS.md).
+
+A standalone HTTPS client, loopback control service, pinned rootless-Docker recipe and fixed entrypoint implement the first remote transport/worker foundation. Source/hash/image/cleanup identity, cgroup/seccomp/PID/UID/network checks and explicit admission failure have controlled protocol coverage. See [deployment and remaining evidence](REMOTE_RUNNER.md). Patch Studio remote orchestration and a live authorized rootless Linux deployment remain pending. No Docker was installed or cloud host provisioned on the user's machine. These missing gates prevent Stage 3 completion.

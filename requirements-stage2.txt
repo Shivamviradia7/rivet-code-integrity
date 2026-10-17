@@ -1,0 +1,4 @@
+# Optional GitHub App private-key signing. Not needed by local mode or scoped-token integrations.
+cryptography>=46,<48
+# Optional PostgreSQL backend. No package or database needed for SQLite mode.
+psycopg[binary]>=3.2,<4
