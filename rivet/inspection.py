@@ -1,4 +1,4 @@
-"""Bounded source inspection. Python uses AST; JS/TS checks are deliberately heuristic."""
+"""Bounded source inspection, optional native grammars and explicit Python taint models."""
 import ast
 import fnmatch
 import hashlib
@@ -15,6 +15,9 @@ RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
 
 def digest(value):
     return hashlib.sha256(value.encode("utf-8") if isinstance(value, str) else value).hexdigest()
+
+
+_LOADED_INSPECTION_HASH=digest(Path(__file__).read_bytes())
 
 
 def reparse(path):
@@ -111,6 +114,8 @@ def finding(path, line, rule, title, category, severity, explanation, evidence, 
 
 
 def analyze(files, policies=None, baseline=None):
+    from .dataflow import policy_hash
+    analysis_policy=policy_hash()
     from .parsing import scan as parse_sources
     parsed_js=parse_sources(files)
     policies = policies or {}
@@ -273,6 +278,19 @@ def analyze(files, policies=None, baseline=None):
                 if "example" not in line.lower() and "placeholder" not in line.lower():
                     findings.append(finding(path, i, "security.embedded-secret", "Credential-like literal is embedded in source", "security", "high",
                         "Move credentials to environment/configured secret storage and rotate any exposed value. Detection does not verify whether this credential is live.", "[credential-like value redacted]", 0.85))
+    from .dataflow import analyze as flow_analysis
+    flow_issues,flow_coverage=flow_analysis(trees)
+    for issue in flow_issues:
+        existing=next((f for f in findings if f["path"]==issue["path"] and f["line"]==issue["line"] and f["rule"]==issue["rule"]),None)
+        if not existing:
+            source_lines=files[issue["path"]].splitlines()
+            severity="critical" if issue["rule"]=="security.dynamic-execution" else "high"
+            confidence=.82 if issue["uncertain"] else .88 if issue["rule"]=="security.sql-interpolation" else .94
+            existing=finding(issue["path"],issue["line"],issue["rule"],issue["title"],"security",severity,
+                "A bounded static path connects a modeled untrusted input to this call. "+issue["dataflow"]["assumption"]+". Inspect the trace and callers; this does not establish exploitability.",
+                source_lines[issue["line"]-1],confidence)
+            findings.append(existing)
+        existing["dataflow"]=issue["dataflow"]
     unique_edges = {f'{e["source"]}>{e["target"]}': e for e in edges}
     edges = list(unique_edges.values())
     for boundary in policies.get("boundaries", []):
@@ -309,4 +327,4 @@ def analyze(files, policies=None, baseline=None):
     result = sorted(dedup.values(), key=lambda f: (RANK[f["severity"]], -f["confidence"], f["path"], f["line"]))
     return result, {"nodes": [{"path": p, "symbols": symbols[p], "lines": len(files[p].splitlines())} for p in files],
                     "edges": edges, "parseErrors": parse_errors,
-                    "parserCoverage":[{"path":p,"status":r["status"],"parser":r["parser"]} for p,r in parsed_js.items()]}
+                    "parserCoverage":[{"path":p,"status":r["status"],"parser":r["parser"]} for p,r in parsed_js.items()],"dataflow":flow_coverage,"analysisPolicyHash":analysis_policy}

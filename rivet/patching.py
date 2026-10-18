@@ -108,6 +108,7 @@ class Patches:
                 "Do not remove tests, weaken checks, add dependencies, or execute anything. If a safe fix is unclear, return empty edits. "
                 "Explain compatibility risks and describe a concrete regression test; do not claim tests have run.\n" +
                 json.dumps({"finding": {k: finding[k] for k in ["path", "line", "rule", "title", "explanation", "evidence"]}, "files": context,
+                            "flow":finding.get("dataflow",{}).get("traces",[[]])[0][:8],
                             "externalContext":self.context.for_cloud(repo) if hasattr(self,"context") else []}))
             proposed, usage = self.provider.complete(prompt, PATCH_SCHEMA, "patch")
         else:
@@ -174,6 +175,8 @@ class Patches:
         started, checks = time.monotonic(), []
         from . import parsing
         parser_policy=parsing.fingerprint()
+        from . import dataflow
+        analysis_policy=dataflow.policy_hash()
         initial_policy=policy_digest(repo)
         differential, benchmark = None, None
         updated = {**files, **{f["path"]: f["after"] for f in patch["files"]}}
@@ -212,8 +215,11 @@ class Patches:
                     checks.append({"name": "Syntax · " + path, "status": "passed", "detail": "Parsed successfully without executing repository code."})
                 except (SyntaxError, ValueError, OSError, subprocess.TimeoutExpired) as exc:
                     checks.append({"name": "Syntax · " + path, "status": "failed", "detail": str(exc)[:1500]})
-            old_findings, _ = analyze(files, repo, repo.get("baseline"))
-            new_findings, _ = analyze(updated, repo, repo.get("baseline"))
+            old_findings, old_graph = analyze(files, repo, repo.get("baseline"))
+            new_findings, new_graph = analyze(updated, repo, repo.get("baseline"))
+            incomplete=any(g["parseErrors"] or g.get("dataflow",{}).get("budgetExceeded") for g in [old_graph,new_graph])
+            checks.append({"name":"Analysis coverage","status":"unavailable" if incomplete else "passed",
+                "detail":"Parsing or bounded dataflow did not complete; inspect scan coverage before applying." if incomplete else "Bounded syntax/rule/dataflow passes finished. Unmodeled/dynamic behavior and runtime reachability remain outside this evidence."})
             target = self.store.get("findings", patch["findingId"])
             if target["origin"] == "local":
                 before_count = sum(f["path"] == target["path"] and f["rule"] == target["rule"] for f in old_findings)
@@ -288,6 +294,8 @@ class Patches:
             checks.append({"name":"Stable reproduction revision","status":"failed","detail":"The reproduction or approval changed during verification; verify again."})
         if parser_policy!=parsing.fingerprint():
             checks.append({"name":"Stable parser runtime","status":"failed","detail":"Parser runtime or grammar changed during verification; verify again."})
+        if analysis_policy!=dataflow.policy_hash():
+            checks.append({"name":"Stable analysis engine","status":"failed","detail":"Static models changed during verification; verify again."})
         remote_hash=differential.get("configurationHash") if remote else None
         if remote:
             try:self.remote_verification.require_current(repo,{"remoteExecutionHash":remote_hash})
@@ -297,7 +305,8 @@ class Patches:
                    "level": "regression-tested" if run_tests and not blocking else "structural" if not blocking else "needs-review",
                    "passed": not blocking, "coverage": coverage, "contextHash": digest(json.dumps(files, sort_keys=True)),
                    "policyHash": initial_policy, "reviewPolicyHash": review_policy,"externalContextHash":external_context,
-                   "verificationVersion":5,"differential":differential,"benchmark":benchmark,"remoteExecutionHash":remote_hash,"parserPolicyHash":parser_policy,
+                   "verificationVersion":6,"differential":differential,"benchmark":benchmark,"remoteExecutionHash":remote_hash,"parserPolicyHash":parser_policy,"analysisPolicyHash":analysis_policy,
+                   "dataflow":{"baseline":old_graph.get("dataflow"),"patched":new_graph.get("dataflow")},
                    "reproduction":reproduction_result,"reproductionHash":reproduction_hash}
         return self.store.update("patches", patch["id"], verification=receipt, status="ready" if not blocking else "blocked")
 
@@ -312,6 +321,8 @@ class Patches:
         if patch["status"] != "ready" or not receipt or not receipt["passed"]:
             raise ValueError("Patch must pass available verification before applying")
         self.remote_verification.require_current(repo,receipt)
+        from .dataflow import require_current as current_analysis
+        current_analysis(receipt)
         from .parsing import require_current
         require_current(receipt)
         if receipt.get("reproductionHash") and receipt["reproductionHash"]!=self.reproductions.fingerprint(patch["id"]):

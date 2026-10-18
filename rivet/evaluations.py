@@ -7,6 +7,7 @@ from pathlib import Path
 from .inspection import analyze, digest
 from .storage import now, uid
 from . import VERSION, parsing
+from . import dataflow
 
 
 def score(findings, expected):
@@ -56,7 +57,7 @@ class Evaluations:
             self.lock.release()
             raise ValueError("The bundled evaluation dataset could not be loaded") from None
         record = {"id": uid("eval"), "status": "running", "mode": "cloud" if cloud else "local", "createdAt": now(),
-                  "engineVersion":VERSION,"parser":parsing.public(),"parserPolicyHash":parsing.fingerprint(),
+                  "engineVersion":VERSION,"parser":parsing.public(),"parserPolicyHash":parsing.fingerprint(),"analysisPolicyHash":dataflow.policy_hash(),
                   "datasetHash": fingerprint, "datasetVersion": data["version"], "caseLimit": limit, "cases": [], "usage": [], "complete": False,
                   "fullSuite": limit == len(data["cases"]), "reviewer": {k:v for k,v in self.engine.provider.route("review").items() if k in {"provider","model"}} if cloud else None}
         self.store.put("evaluations", record)
@@ -79,6 +80,7 @@ class Evaluations:
             for case in cases:
                 if record["parserPolicyHash"]!=parsing.fingerprint():
                     raise ValueError("Parser configuration changed during evaluation")
+                if record["analysisPolicyHash"]!=dataflow.policy_hash():raise ValueError("Analysis models changed during evaluation")
                 if cloud and record["reviewer"] != {k:v for k,v in self.engine.provider.route("review").items() if k in {"provider","model"}}:
                     raise ValueError("Reviewer routing changed during evaluation")
                 repo = {"id": "evaluation_"+case["id"], "instructions": "", "ignores": [], **case.get("policies", {})}
@@ -91,8 +93,8 @@ class Evaluations:
                             item["status"] = "filtered"
                 outcome = score(found, case["expected"])
                 record["usage"].extend(run["usage"])
-                record["cases"].append({"id": case["id"], **outcome, "complete": not graph["parseErrors"] and (not cloud or run["cloudStatus"] == "completed"),
-                                        "cloudStatus": run["cloudStatus"], "errors": run.get("cloudErrors", [])+[e["path"]+": "+e["error"] for e in graph["parseErrors"]]})
+                record["cases"].append({"id": case["id"], **outcome, "complete": not graph["parseErrors"] and not graph.get("dataflow",{}).get("budgetExceeded") and (not cloud or run["cloudStatus"] == "completed"),
+                                        "cloudStatus": run["cloudStatus"], "errors": run.get("cloudErrors", [])+[e["path"]+": "+e["error"] for e in graph["parseErrors"]]+["Dataflow: "+reason for reason in graph.get("dataflow",{}).get("reasons",[])]})
                 self.store.put("evaluations", record)
             counts = {key: sum(c[key] for c in record["cases"]) for key in ["truePositive", "falsePositive", "falseNegative"]}
             tp, fp, fn = [counts[k] for k in ["truePositive", "falsePositive", "falseNegative"]]

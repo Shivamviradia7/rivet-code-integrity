@@ -35,6 +35,8 @@ class Publications:
         files,coverage=inventory(repo["path"],repo["ignores"],use_git=False)
         receipt=patch["verification"]
         self.engine.remote_verification.require_current(repo,receipt)
+        from .dataflow import require_current as current_analysis
+        current_analysis(receipt)
         from .parsing import require_current
         require_current(receipt)
         if receipt.get("reproductionHash") and receipt["reproductionHash"]!=self.engine.reproductions.fingerprint(patch_id):

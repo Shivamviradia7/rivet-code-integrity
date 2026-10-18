@@ -161,22 +161,30 @@ class Handler(BaseHTTPRequestHandler):
                 self.respond(200, "".join(f["unified"] for f in view["files"]), "text/plain; charset=utf-8", "rivet-" + patch["id"] + ".patch")
             else:
                 self.respond(200, view)
-        elif len(parts) == 4 and parts[:2] == ["api", "findings"] and parts[3] == "source":
+        elif len(parts) == 4 and parts[:2] == ["api", "findings"] and parts[3] in {"source","trace"}:
             from rivet.inspection import confined, digest
             item = engine.store.get("findings", parts[2])
             if not item:
                 raise ValueError("Finding not found")
+            location={"path":item["path"],"line":item["line"]}
+            if parts[3]=="trace":
+                traces=item.get("dataflow",{}).get("traces",[])
+                trace=int(query.get("trace",["0"])[0]);step=int(query.get("step",["0"])[0])
+                if not 0<=trace<len(traces) or not 0<=step<len(traces[trace]):raise ValueError("Trace step not found")
+                location=traces[trace][step]
+                snapshot=engine.store.get("snapshots",item["runId"],{})
+                if location["path"] not in snapshot.get("hashes",{}):raise ValueError("Trace source is outside the inspected snapshot")
             repo = engine.repository(item["repoId"])
-            path = confined(repo["path"], item["path"])
+            path = confined(repo["path"], location["path"])
             if path.stat().st_size > 96_000:
                 raise ValueError("Source exceeds the inspection limit")
             text = path.read_bytes().decode("utf-8")
             snapshot = engine.store.get("snapshots", item["runId"], {})
             from rivet.providers import redact
-            start = max(1, item["line"] - 5)
-            end = item["line"] + 6
-            self.respond(200, {"path": item["path"], "start": start, "lines": redact(text).splitlines()[start-1:end],
-                "stale": snapshot.get("hashes", {}).get(item["path"]) != digest(text)})
+            start = max(1, location["line"] - 5)
+            end = location["line"] + 6
+            self.respond(200, {"path": location["path"], "line":location["line"],"start": start, "lines": redact(text).splitlines()[start-1:end],
+                "stale": snapshot.get("hashes", {}).get(location["path"]) != digest(text)})
         elif url.path == "/api/research":
             self.respond(200, {"research": (ROOT/"docs"/"RESEARCH.md").read_text(encoding="utf-8"),
                                "checklist": (ROOT/"CHECKLIST.md").read_text(encoding="utf-8")})

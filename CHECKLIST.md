@@ -156,3 +156,13 @@ Never call a patch production-proven merely because it parses. Receipts distingu
 - [x] Fixed a scan/audit completion race exposed during acceptance; completion, latest-run pointer and audit event now commit atomically, with fault rollback coverage.
 - [x] Final suite: 176 tests, 175 passed, one Windows symlink-privilege skip; six base-runtime fallback/HTTP tests and compile/JS checks passed. No live model or paid service used.
 - [ ] Complete bounded interprocedural dataflow, dependency/advisory/reachability/SBOM workflows and the remaining Stage 3 pillars.
+
+## Stage 3 progress — bounded Python dataflow
+
+- [x] Research Python AST/dataflow and SARIF contracts before implementing bounded direct-helper interpretation; record assumptions and limits in docs/DATAFLOW.md.
+- [x] Track explicit/assumed sources through imports, assignments, branches, helper arguments/returns and modeled SQL, dynamic execution, shell, loader and template sinks; preserve uncertainty and unsupported cases.
+- [x] Source-to-sink timeline with confined source preview, changed-source/unchanged-sink scope, ordered SARIF code flows and budget-aware quality/verification gates.
+- [x] Bind receipts/apply/publication to loaded analysis identity; refuse changed disk code until restart. Prior receipts require re-verification.
+- [x] Full suite: 192 tests, 191 passed, one Windows symlink-privilege skip; five base-runtime fallback/HTTP checks, compile/JS checks and official SARIF schema validation passed.
+- [x] Actual website: free Groq generates a two-line SQLite parameterization; two compatibility tests pass on each copy; the exact reviewed injection probe fails before and passes after. Ready patch retained without applying source; no key value inspected.
+- [ ] Finish JS/TS flow, dependency/advisory/reachability/SBOM, live Linux isolation, remote probes/benchmarks, cross-repository policies, adversarial suites and full Stage 3 audit.

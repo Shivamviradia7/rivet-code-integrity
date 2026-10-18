@@ -204,6 +204,8 @@ class Engine:
             baseline = repo.get("baseline")
             self.progress(run, "Building source graph", 25)
             found, graph = analyze(files, repo, baseline)
+            run["analysisPolicyHash"]=graph["analysisPolicyHash"]
+            from .dataflow import in_scope
             selected = set(files)
             if run.get("source", {}).get("kind") == "pull_request":
                 from .integrations import safe_source_path
@@ -213,7 +215,7 @@ class Engine:
                            and not any(fnmatch.fnmatch(p, g) for g in repo["ignores"]) and p not in files]
                 coverage["scopeOmitted"] = omitted[:100]
                 coverage["skipped"].extend(run["source"].get("archiveSkipped", []))
-                found = [f for f in found if f["path"] in selected]
+                found = [f for f in found if in_scope(f,selected)]
             elif run["mode"] == "changes":
                 changed = git(repo["path"], "diff", "--no-ext-diff", "--no-textconv", "--name-only", "-z", run["base"], "--")
                 untracked = git(repo["path"], "ls-files", "--others", "--exclude-standard", "-z")
@@ -221,10 +223,10 @@ class Engine:
                     raise ValueError("Could not resolve the git base. Use a full scan or choose an existing ref.")
                 selected = set(changed.split("\0")) | set((untracked or "").split("\0"))
                 selected.discard("")
-                found = [f for f in found if f["path"] in selected]
+                found = [f for f in found if in_scope(f,selected)]
             coverage.update({"scopeFiles": len(set(files) & selected), "pythonAst": sum(p.endswith(".py") for p in files),
                              "jsTsHeuristic": sum(p["status"]=="unavailable" for p in graph["parserCoverage"]),
-                             "jsTsParsed":sum(p["status"]=="parsed" for p in graph["parserCoverage"]),"parserCoverage":graph["parserCoverage"],
+                             "jsTsParsed":sum(p["status"]=="parsed" for p in graph["parserCoverage"]),"parserCoverage":graph["parserCoverage"],"dataflow":graph["dataflow"],
                              "parseErrors": graph["parseErrors"], "cloudFiles": [], "cloudOmitted": len(set(files) & selected)})
             run["coverage"] = coverage
             run["git"] = {"head": run["source"]["head"], "status": "immutable remote snapshot"} if repo.get("remote") else {
@@ -289,6 +291,10 @@ class Engine:
         for index, chunk in enumerate(chunks):
             paths = {f["path"] for f in chunk}
             candidates = [{k: f[k] for k in ["fingerprint", "path", "line", "rule", "evidence", "title"]} for f in found if f["path"] in paths][:10]
+            for candidate in candidates:
+                original=next(f for f in found if f["fingerprint"]==candidate["fingerprint"])
+                if original.get("dataflow"):
+                    candidate["flow"]={"steps":original["dataflow"]["traces"][0][:8],"uncertain":original["dataflow"]["uncertain"],"basis":"Bounded static model; unprovided files and runtime feasibility are not established"}
             prompt = ("Review visible source for real security vulnerabilities, performance bottlenecks, dead code and architectural violations. "
                 "Adjudicate candidate findings as confirmed, uncertain or false_positive with contextual reasons. "
                 "Also discover concrete additional issues. Use the exact evidence line and 1-based line. Do not repeat candidates. "
@@ -371,9 +377,19 @@ class Engine:
                     "findings": [{k: v for k, v in f.items() if k != "fix"} for f in found]}
         from urllib.parse import quote
         rules = {f["rule"]: {"id": f["rule"], "shortDescription": {"text": f["title"]}} for f in found}
+        def location(path,line,label=None):
+            result={"physicalLocation":{"artifactLocation":{"uri":quote(path),"uriBaseId":"%SRCROOT%"},"region":{"startLine":line}}}
+            if label:result["message"]={"text":label}
+            return result
+        results=[]
+        for f in found:
+            result={"ruleId":f["rule"],"level":"error" if f["severity"] in {"critical","high"} else "warning" if f["severity"]=="medium" else "note",
+                "message":{"text":f["explanation"]},"locations":[location(f["path"],f["line"])],"partialFingerprints":{"rivet/v1":f["fingerprint"]},
+                "properties":{"confidence":f["confidence"],"category":f["category"],"status":f["status"]}}
+            if f.get("dataflow"):
+                result["codeFlows"]=[{"message":{"text":"Bounded static taint model; not observed execution or proof of path feasibility."},
+                    "threadFlows":[{"locations":[{"location":location(s["path"],s["line"],s["label"]),"kinds":[s["kind"]],"executionOrder":i+1} for i,s in enumerate(trace)]}]} for trace in f["dataflow"]["traces"]]
+            results.append(result)
         return {"$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0", "runs": [{
             "tool": {"driver": {"name": "Rivet", "version": VERSION, "rules": list(rules.values())}},
-            "results": [{"ruleId": f["rule"], "level": "error" if f["severity"] in {"critical", "high"} else "warning" if f["severity"] == "medium" else "note",
-                "message": {"text": f["explanation"]}, "locations": [{"physicalLocation": {"artifactLocation": {"uri": quote(f["path"]), "uriBaseId": "%SRCROOT%"},
-                 "region": {"startLine": f["line"]}}}], "partialFingerprints": {"rivet/v1": f["fingerprint"]},
-                "properties": {"confidence": f["confidence"], "category": f["category"], "status": f["status"]}} for f in found]}]}
+            "results":results,"properties":{"dataflow":run.get("coverage",{}).get("dataflow")}}]}

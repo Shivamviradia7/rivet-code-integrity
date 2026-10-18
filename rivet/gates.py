@@ -12,7 +12,9 @@ def quality_gate(run, findings, threshold="high", min_confidence=0.8):
     if coverage.get("skipped"):
         incomplete.append("Source inventory omitted files")
     if coverage.get("parseErrors"):
-        incomplete.append("Source contains Python parse errors")
+        incomplete.append("Source contains syntax/parser errors")
+    if coverage.get("dataflow",{}).get("budgetExceeded"):
+        incomplete.append("Requested bounded dataflow analysis exceeded its budget")
     if run.get("cloudRequested") and run.get("cloudStatus") != "completed":
         incomplete.append("Requested cloud review did not cover the complete scope")
     if coverage.get("scopeOmitted"):
