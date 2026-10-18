@@ -28,7 +28,8 @@ def aligned_diff(before, after):
 
 def policy_digest(repo):
     return digest(json.dumps({k: repo.get(k) for k in ["ignores", "boundaries", "instructions", "baseline", "testCommand", "trustTests",
-        "benchmarkCommand","trustBenchmark","benchmarkIterations","benchmarkDirection","benchmarkTolerancePercent"]}, sort_keys=True))
+        "benchmarkCommand","trustBenchmark","benchmarkIterations","benchmarkDirection","benchmarkTolerancePercent",
+        "remoteTestCommand","allowRemoteExecution"]}, sort_keys=True))
 
 
 def validate_edits(edits, files):
@@ -138,17 +139,24 @@ class Patches:
                 "unified": unified})
         return result
 
-    def verify(self, repo, patch, run_tests=False, run_benchmarks=False, run_reproduction=False):
+    def verify(self, repo, patch, run_tests=False, run_benchmarks=False, run_reproduction=False, runner="local", remote_consent=False):
+        if not isinstance(runner,str) or runner not in {"local", "remote"}:
+            raise ValueError("Choose a supported verification runner")
+        remote = runner == "remote"
+        if remote and (not run_tests or run_benchmarks or run_reproduction):
+            raise ValueError("Remote verification currently supports baseline/patched tests only; benchmarks and probes require separate local trust")
+        if remote and remote_consent is not True:
+            raise ValueError("Explicit per-verification source-sharing consent is required for the remote runner")
         external_context=self.context_hash(repo)
         if patch["origin"]=="cloud" and patch.get("externalContextHash",digest("[]") if hasattr(self,"context") else None)!=external_context:
             raise ValueError("Review context changed after generation; regenerate the AI patch")
         review_policy = self.provider.review_policy_hash()
         require_independent = self.store.get("settings", "routing", {}).get("requireIndependent")
-        if repo.get("remote") and (run_tests or run_benchmarks or run_reproduction):
+        if repo.get("remote") and not remote and (run_tests or run_benchmarks or run_reproduction):
             raise ValueError("Remote source cannot execute tests on this host; use a trusted CI runner")
         if run_benchmarks and (not run_tests or not repo.get("trustBenchmark") or not repo.get("benchmarkCommand")):
             raise ValueError("Benchmarks require trusted repository tests plus a separately configured and trusted benchmark command")
-        if run_tests and (not repo.get("trustTests") or not repo.get("testCommand")):
+        if run_tests and not remote and (not repo.get("trustTests") or not repo.get("testCommand")):
             raise ValueError("Configure and explicitly trust a test command in repository settings first")
         reproduction=None;reproduction_hash=None;reproduction_result=None
         if run_reproduction:
@@ -158,6 +166,8 @@ class Patches:
         if patch["status"] in {"applied", "reverted"}:
             raise ValueError("Generate a new patch after applying or reverting")
         files, coverage = inventory(repo["path"], repo.get("ignores", []), use_git=not repo.get("remote"))
+        if remote and coverage["skipped"]:
+            raise ValueError("Resolve incomplete source inventory before remote verification")
         for file in patch["files"]:
             if digest(files.get(file["path"], "")) != file["beforeHash"]:
                 raise ValueError("Patch is stale: source changed. Rescan and regenerate.")
@@ -226,8 +236,11 @@ class Patches:
             checks.append({"name": "Severe regression scan", "status": "failed" if severe else "passed",
                            "detail": "; ".join(f["title"] for f in severe) or "No increase in high/critical rule counts per file. This lightweight check can miss replacement of one issue with another; it is not exhaustive validation."})
             if run_tests:
-                argv = repo.get("testCommand", [])
-                differential=compare_tests(files,updated,argv,runner=self.run_tests)
+                if remote:
+                    differential=self.remote_verification.compare(repo,files,updated,consent=remote_consent)
+                else:
+                    argv = repo.get("testCommand", [])
+                    differential=compare_tests(files,updated,argv,runner=self.run_tests)
                 baseline_check={**differential["baseline"],"name":"Baseline regression tests"}
                 if differential["verdict"]=="baseline-failed":
                     baseline_check["detail"]="Baseline did not pass. Existing failures make regression verification inconclusive. "+baseline_check["detail"]
@@ -263,12 +276,16 @@ class Patches:
             checks.append({"name":"Stable repository policy","status":"failed","detail":"Repository execution or review policy changed during verification; verify again."})
         if run_reproduction and reproduction_hash!=self.reproductions.fingerprint(patch["id"]):
             checks.append({"name":"Stable reproduction revision","status":"failed","detail":"The reproduction or approval changed during verification; verify again."})
+        remote_hash=differential.get("configurationHash") if remote else None
+        if remote:
+            try:self.remote_verification.require_current(repo,{"remoteExecutionHash":remote_hash})
+            except ValueError as exc:checks.append({"name":"Stable remote policy","status":"failed","detail":str(exc)})
         blocking = any(c["status"] in {"failed", "unavailable"} for c in checks)
         receipt = {"at": now(), "durationMs": round((time.monotonic()-started)*1000), "checks": checks,
                    "level": "regression-tested" if run_tests and not blocking else "structural" if not blocking else "needs-review",
                    "passed": not blocking, "coverage": coverage, "contextHash": digest(json.dumps(files, sort_keys=True)),
                    "policyHash": initial_policy, "reviewPolicyHash": review_policy,"externalContextHash":external_context,
-                   "verificationVersion":3,"differential":differential,"benchmark":benchmark,
+                   "verificationVersion":4,"differential":differential,"benchmark":benchmark,"remoteExecutionHash":remote_hash,
                    "reproduction":reproduction_result,"reproductionHash":reproduction_hash}
         return self.store.update("patches", patch["id"], verification=receipt, status="ready" if not blocking else "blocked")
 
@@ -282,6 +299,7 @@ class Patches:
         receipt = patch.get("verification")
         if patch["status"] != "ready" or not receipt or not receipt["passed"]:
             raise ValueError("Patch must pass available verification before applying")
+        self.remote_verification.require_current(repo,receipt)
         if receipt.get("reproductionHash") and receipt["reproductionHash"]!=self.reproductions.fingerprint(patch["id"]):
             raise ValueError("Reproduction changed after verification; verify again")
         if receipt.get("externalContextHash",digest("[]") if hasattr(self,"context") else None)!=self.context_hash(repo):

@@ -140,6 +140,8 @@ Never call a patch production-proven merely because it parses. Receipts distingu
 - [x] Browser: saved manual draft, refused missing execution acknowledgment, approved exact revision, passed six contracts per side, observed baseline assertion failure and patched success, without applying source changes.
 - [x] Standalone HTTPS runner client and dedicated rootless-Docker worker prototype: strict source/identity/image envelopes, no host fallback, cgroup/seccomp/UID/network probes, ephemeral limits and fail-closed cleanup/admission contracts.
 - [x] Full suite: 158 tests, 157 passed, one Windows symlink-privilege skip; final targeted reproduction/worker guards and compile/JS checks recorded in docs/VALIDATION.md.
-- [ ] Wire isolated jobs into Patch Studio and validate real rootless Linux isolation. Docker is absent on this development host; fixture metadata is not live sandbox evidence.
+- [x] Wire baseline/patched remote test jobs into Patch Studio with separate owner permission, per-attempt source consent, immutable image pin and policy-bound receipts; validate browser protocol flow.
+- [ ] Validate real rootless Linux isolation. Docker is absent on this development host; fixture metadata is not live sandbox evidence. Remote benchmark/probe orchestration remains unavailable.
 - [x] User authorized GitHub use; created private Shivamviradia7/rivet-code-integrity and verified existing Git credential-helper access without inspecting tokens.
 - [x] Uploaded 98 reviewed allowlisted project files to private GitHub main; verified remote source commit 5b0f617 and credential/runtime exclusions, then recorded publication evidence.
+- [x] Remote orchestration regression suite on 18 October: 165 tests, 164 passed, one Windows symlink-privilege skip; no live model, runner or paid resource used.

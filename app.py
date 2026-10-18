@@ -240,6 +240,8 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(200, engine.provider.test(data.get("role", "default")))
         elif parts == ["api", "settings", "routing"]:
             self.respond(200, engine.provider.save_routing(data))
+        elif parts == ["api", "runner", "test"]:
+            self.respond(200, engine.remote_verification.health())
         elif parts == ["api", "evaluations"]:
             self.respond(202, engine.evaluations.start(data.get("cloud") is True, data.get("limit", 28)))
         elif parts == ["api", "schedules"]:
@@ -295,7 +297,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Repository operation in progress")
             try:
                 if action == "verify":
-                    result = engine.patches.verify(repo, patch, data.get("runTests") is True, data.get("runBenchmarks") is True, data.get("runReproduction") is True)
+                    result = engine.patches.verify(repo, patch, data.get("runTests") is True, data.get("runBenchmarks") is True, data.get("runReproduction") is True,
+                        runner=data.get("runner","local"),remote_consent=data.get("remoteSourceConsent") is True)
                 elif action == "reproduction":
                     if data.get("approve") is True:engine.reproductions.approve(patch,data)
                     else:engine.reproductions.save(patch,data)

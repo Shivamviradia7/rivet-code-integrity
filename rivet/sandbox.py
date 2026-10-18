@@ -83,16 +83,18 @@ class Client:
         proof=validate_isolation(value.get("probe",{}))
         return {"protocol":PROTOCOL,"isolation":value["isolation"],"image":value["image"],"probe":proof}
 
-    def run(self,files,argv,source_consent=False):
+    def run(self,files,argv,source_consent=False,expected_image=None):
         if source_consent is not True:raise ValueError("Explicit source-sharing consent is required for remote execution")
         payload=bundle(files,argv);expected=validate_bundle(payload)
         capabilities=self.capabilities()
+        if expected_image is not None and capabilities["image"]!=expected_image:
+            raise ValueError("Runner image differs from the operator-reviewed pin")
         value=self.request("/v1/jobs",payload)
         if not isinstance(value,dict) or value.get("protocol")!=PROTOCOL or value.get("id")!=payload["id"] or value.get("bundleHash")!=expected or value.get("image")!=capabilities["image"] or value.get("cleanupComplete") is not True:
             raise ValueError("Remote result identity, image or cleanup did not match the submitted bundle")
         proof=validate_isolation(value.get("probe",{}))
         result=value.get("execution",{})
-        if not isinstance(result,dict) or result.get("status") not in {"passed","failed"} or result.get("status")=="passed" and (type(result.get("exitCode")) is not int or result["exitCode"]!=0 or result.get("reason") is not None or result.get("cleanupComplete") is not True):
+        if not isinstance(result,dict) or result.get("status") not in ("passed","failed") or result.get("status")=="passed" and (type(result.get("exitCode")) is not int or result["exitCode"]!=0 or result.get("reason") is not None or result.get("cleanupComplete") is not True):
             raise ValueError("Remote execution result is malformed")
         if not {"status","exitCode","reason","durationMs","output","outputTruncated","cleanupComplete"}<=set(result) or result["exitCode"] is not None and type(result["exitCode"]) is not int:
             raise ValueError("Remote execution fields are incomplete")

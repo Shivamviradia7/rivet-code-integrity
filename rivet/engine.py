@@ -17,6 +17,9 @@ class Engine:
         self.store, self.app_root = store, Path(app_root)
         self.provider = Provider(store)
         self.patches = Patches(store, self.provider)
+        from .remote_verification import RemoteVerification
+        self.remote_verification = RemoteVerification(self)
+        self.patches.remote_verification = self.remote_verification
         self.locks = {}
         self.guard = threading.Lock()
         for run in store.all("runs"):
@@ -113,6 +116,13 @@ class Engine:
             repo["testCommand"] = argv
         if "trustTests" in data:
             repo["trustTests"] = data["trustTests"] is True
+        if "remoteTestCommand" in data:
+            argv = data["remoteTestCommand"]
+            if not isinstance(argv, list) or len(argv)>30 or any(not isinstance(a,str) or not a or len(a)>300 or "\0" in a for a in argv):
+                raise ValueError("Remote tests require a bounded command argument array without a shell")
+            repo["remoteTestCommand"] = argv
+        if "allowRemoteExecution" in data:
+            repo["allowRemoteExecution"] = data["allowRemoteExecution"] is True
         if "benchmarkCommand" in data:
             argv=data["benchmarkCommand"]
             if not isinstance(argv,list) or len(argv)>30 or any(not isinstance(a,str) or not a or len(a)>300 for a in argv):
@@ -135,6 +145,7 @@ class Engine:
     def bootstrap(self):
         repos = self.store.all("repos")
         for repo in repos:
+            repo["remoteExecution"] = self.remote_verification.public(repo)
             repo["branch"] = ("pinned " + repo["source"]["head"][:8]) if repo.get("remote") else (git(repo["path"], "branch", "--show-current") or "local checkout").strip() or "detached HEAD"
         patch_summaries = [{k: p[k] for k in ["id", "repoId", "findingId", "runId", "createdAt", "status", "summary", "origin"]} |
             {"files": [{"path": f["path"]} for f in p["files"]], "verification": ({"passed": p["verification"]["passed"], "level": p["verification"]["level"]} if p.get("verification") else None)}
@@ -142,7 +153,8 @@ class Engine:
         return {"repositories": repos, "runs": self.store.all("runs")[:100], "patches": patch_summaries, "provider": self.provider.public(),
                 "events": self.store.all("events")[:30], "version": VERSION, "appRoot": str(self.app_root),
                 "integrations": self.integrations.public(), "evaluations": self.evaluations.public(), "publications":self.store.all("publications")[:100],
-                "schedules":self.schedules.public(), "context":self.store.all("context")[:200]}
+                "schedules":self.schedules.public(), "context":self.store.all("context")[:200],
+                "remoteRunner":self.remote_verification.public()}
 
     def start_scan(self, repo_id, mode="full", base="HEAD", cloud=True, synchronous=False, source=None):
         repo = self.repository(repo_id)

@@ -34,6 +34,7 @@ class Publications:
             raise ValueError("Resolve incomplete source coverage before publishing")
         files,coverage=inventory(repo["path"],repo["ignores"],use_git=False)
         receipt=patch["verification"]
+        self.engine.remote_verification.require_current(repo,receipt)
         if receipt.get("reproductionHash") and receipt["reproductionHash"]!=self.engine.reproductions.fingerprint(patch_id):
             raise ValueError("Reproduction changed after verification; verify again")
         if receipt.get("externalContextHash",digest("[]"))!=self.engine.patches.context_hash(repo):
