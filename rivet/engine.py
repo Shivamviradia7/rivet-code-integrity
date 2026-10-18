@@ -39,6 +39,8 @@ class Engine:
         self.publications = Publications(self)
         from .schedules import Schedules
         self.schedules = Schedules(self)
+        from .dependencies import Dependencies
+        self.dependencies=Dependencies(self)
 
     def lock(self, identifier):
         with self.guard:
@@ -209,9 +211,9 @@ class Engine:
             selected = set(files)
             if run.get("source", {}).get("kind") == "pull_request":
                 from .integrations import safe_source_path
-                from .inspection import SOURCE_EXT
+                from .inspection import inspectable
                 selected = set(run["source"]["paths"])
-                omitted = [p for p in selected if safe_source_path(p) and Path(p).suffix in SOURCE_EXT
+                omitted = [p for p in selected if safe_source_path(p) and inspectable(p)
                            and not any(fnmatch.fnmatch(p, g) for g in repo["ignores"]) and p not in files]
                 coverage["scopeOmitted"] = omitted[:100]
                 coverage["skipped"].extend(run["source"].get("archiveSkipped", []))
@@ -224,6 +226,10 @@ class Engine:
                 selected = set(changed.split("\0")) | set((untracked or "").split("\0"))
                 selected.discard("")
                 found = [f for f in found if in_scope(f,selected)]
+            dependency_inventory=self.dependencies.scan(files,coverage)
+            self.store.put("dependencies",{"id":run["id"],"runId":run["id"],"repoId":repo["id"],"at":now(),**dependency_inventory})
+            coverage["dependencies"]={"status":dependency_inventory["status"],"components":len(dependency_inventory["components"]),
+                "manifests":len(dependency_inventory["manifests"]),"issues":len(dependency_inventory["issues"])}
             coverage.update({"scopeFiles": len(set(files) & selected), "pythonAst": sum(p.endswith(".py") for p in files),
                              "jsTsHeuristic": sum(p["status"]=="unavailable" for p in graph["parserCoverage"]),
                              "jsTsParsed":sum(p["status"]=="parsed" for p in graph["parserCoverage"]),"parserCoverage":graph["parserCoverage"],"dataflow":graph["dataflow"],
@@ -374,6 +380,7 @@ class Engine:
         found = self.findings(run_id)
         if not sarif:
             return {"product": "Rivet", "version": VERSION, "run": run,
+                    "dependencies":self.dependencies.public(run_id) if self.store.get("dependencies",run_id) else None,
                     "findings": [{k: v for k, v in f.items() if k != "fix"} for f in found]}
         from urllib.parse import quote
         rules = {f["rule"]: {"id": f["rule"], "shortDescription": {"text": f["title"]}} for f in found}

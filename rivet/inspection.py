@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 SOURCE_EXT = {".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".json", ".yaml", ".yml", ".toml"}
+DEPENDENCY_NAMES={"package.json","package-lock.json","npm-shrinkwrap.json","uv.lock","poetry.lock","Pipfile.lock","yarn.lock","pnpm-lock.yaml","bun.lock","bun.lockb","Cargo.lock","Cargo.toml","go.mod","go.sum","Gemfile.lock","composer.lock","composer.json","pom.xml","build.gradle","build.gradle.kts"}
 SKIP = {".git", ".rivet", ".venv", "venv", "node_modules", "__pycache__", "dist", "build", ".next", ".data", ".codex", ".agents"}
 MAX_FILES, MAX_FILE, MAX_TOTAL = 400, 96_000, 2_000_000
 RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
@@ -18,6 +19,15 @@ def digest(value):
 
 
 _LOADED_INSPECTION_HASH=digest(Path(__file__).read_bytes())
+
+
+def dependency_file(path):
+    p=Path(path);name=p.name
+    return name in DEPENDENCY_NAMES or name=="pyproject.toml" or name.startswith("pylock.") and name.endswith(".toml") or name.endswith((".txt",".in")) and (name.startswith(("requirements","constraints")) or "requirements" in p.parts)
+
+
+def inspectable(path):
+    return Path(path).suffix in SOURCE_EXT or dependency_file(path)
 
 
 def reparse(path):
@@ -74,7 +84,7 @@ def inventory(root, ignores=(), use_git=True):
         parts = Path(relative).parts
         if any(p in SKIP or p.startswith(".env") for p in parts) or any(fnmatch.fnmatch(relative, pat) for pat in ignores):
             continue
-        if Path(relative).suffix not in SOURCE_EXT:
+        if not inspectable(relative):
             continue
         if len(files) >= MAX_FILES or total >= MAX_TOTAL:
             skipped.append("Inventory budget reached; remaining files omitted")
@@ -87,6 +97,7 @@ def inventory(root, ignores=(), use_git=True):
                 continue
             raw = path.read_bytes()
             if b"\0" in raw:
+                skipped.append(relative + " (binary source or dependency document)")
                 continue
             text = raw.decode("utf-8")
             files[relative] = text

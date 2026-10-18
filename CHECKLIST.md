@@ -166,3 +166,12 @@ Never call a patch production-proven merely because it parses. Receipts distingu
 - [x] Full suite: 192 tests, 191 passed, one Windows symlink-privilege skip; five base-runtime fallback/HTTP checks, compile/JS checks and official SARIF schema validation passed.
 - [x] Actual website: free Groq generates a two-line SQLite parameterization; two compatibility tests pass on each copy; the exact reviewed injection probe fails before and passes after. Ready patch retained without applying source; no key value inspected.
 - [ ] Finish JS/TS flow, dependency/advisory/reachability/SBOM, live Linux isolation, remote probes/benchmarks, cross-repository policies, adversarial suites and full Stage 3 audit.
+
+## Stage 3 progress — dependency intelligence
+
+- [x] Recheck official npm/pip/pylock, OSV query/pagination and CycloneDX contracts; record source/coordinate privacy and incomplete-coverage design in docs/DEPENDENCIES.md.
+- [x] Bounded supported lock/manifest inventory, exact-version provenance, known npm edges and static import candidates; unresolved versions, unsupported formats and omitted binary/large locks remain incomplete. Full symbol/runtime reachability is pending.
+- [x] Per-request coordinate selection/consent, owner-only fixed-origin free OSV queries, partial/failure/audit receipts and advisory UI. No source, keys, registry URLs or environment proxy credentials are sent.
+- [x] CycloneDX 1.6 export with stable identities, known edges and incomplete composition; exact npm and incomplete Python exports validate against the official release schema with external retrieval denied.
+- [x] Seventeen dependency tests; full suite 209 tests, 208 passed and one Windows symlink-privilege skip. Actual website: selection/consent rejection, one public-coordinate request returning five advisories, import evidence and reload persistence. Simulated page-two failure remains visibly incomplete.
+- [ ] Full dependency call/symbol reachability, verified upgrade/lock-regeneration workflows, more lock ecosystems, JS/TS flow and all remaining Stage 3 pillars/audit. This milestone does not finish Stage 3.

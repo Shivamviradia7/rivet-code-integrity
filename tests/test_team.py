@@ -166,6 +166,7 @@ class TeamHttpCase(unittest.TestCase):
         for role in ["viewer","reviewer","maintainer"]:
             client,token=self.client(role)
             for path in ["/api/schedules","/api/schedules/missing/run","/api/context","/api/runner/test",
+                         "/api/runs/missing/advisories",
                          "/api/patches/missing/publication-preview","/api/patches/missing/publish","/api/patches/missing/reproduction"]:
                 with self.subTest(role=role,path=path),self.assertRaises(urllib.error.HTTPError) as failure:
                     self.request(client,path,{},token)

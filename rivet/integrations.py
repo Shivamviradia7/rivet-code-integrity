@@ -17,7 +17,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 from .gates import quality_gate
-from .inspection import MAX_FILE, MAX_FILES, MAX_TOTAL, SKIP, SOURCE_EXT, digest
+from .inspection import MAX_FILE, MAX_FILES, MAX_TOTAL, SKIP, SOURCE_EXT, digest, inspectable
 from .providers import NoRedirect
 from .storage import now, uid
 
@@ -79,7 +79,7 @@ def unpack_sources(raw, destination, ignores=()):
                 _, sep, relative = info.filename.partition("/")
                 if not sep or not safe_source_path(relative):
                     continue
-                if PurePosixPath(relative).suffix not in SOURCE_EXT or any(fnmatch.fnmatch(relative, g) for g in ignores):
+                if not inspectable(relative) or any(fnmatch.fnmatch(relative, g) for g in ignores):
                     continue
                 mode = info.external_attr >> 16
                 if stat.S_ISLNK(mode) or mode & 0o170000 not in (0, stat.S_IFREG):

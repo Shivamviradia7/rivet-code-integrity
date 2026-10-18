@@ -1,0 +1,7 @@
+{
+  "name": "rivet-dependency-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Intentionally old public coordinate for inventory and OSV demonstration; never install or deploy",
+  "dependencies": {"lodash": "4.17.20"}
+}

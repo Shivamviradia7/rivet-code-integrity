@@ -147,11 +147,15 @@ class Handler(BaseHTTPRequestHandler):
             if not run:
                 raise ValueError("Run not found")
             self.respond(200, {"run": run, "findings": engine.findings(parts[2]),
+                "dependencies":engine.dependencies.public(parts[2]) if engine.store.get("dependencies",parts[2]) else None,
                 "graph": engine.store.get("graphs", parts[2], {"nodes": [], "edges": []}),
                 "patches": [engine.patches.view(p) for p in engine.store.all("patches") if p["runId"] == parts[2]]})
         elif len(parts) == 4 and parts[:2] == ["api", "runs"] and parts[3] == "export":
             sarif = query.get("format", ["json"])[0] == "sarif"
             self.respond(200, engine.report(parts[2], sarif), filename="rivet-report." + ("sarif" if sarif else "json"))
+        elif len(parts)==4 and parts[:2]==["api","runs"] and parts[3] in {"dependencies","sbom"}:
+            self.respond(200,engine.dependencies.sbom(parts[2]) if parts[3]=="sbom" else engine.dependencies.public(parts[2]),
+                filename="rivet-cyclonedx-1.6.json" if parts[3]=="sbom" else None)
         elif len(parts) == 3 and parts[:2] == ["api", "patches"]:
             patch = engine.store.get("patches", parts[2])
             if not patch:
@@ -233,6 +237,13 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(200, self.server.auth.change_member(parts[2], data))
         elif parts == ["api", "repositories"]:
             self.respond(200, engine.add_repo(data))
+        elif len(parts)==4 and parts[:2]==["api","runs"] and parts[3]=="advisories":
+            run=store.get("runs",parts[2])
+            if not run:raise ValueError("Run not found")
+            lock=engine.lock(run["repoId"])
+            if not lock.acquire(blocking=False):raise ValueError("Repository operation in progress")
+            try:self.respond(200,engine.dependencies.review(parts[2],data))
+            finally:lock.release()
         elif parts == ["api", "integrations"]:
             self.respond(200, engine.integrations.save(data))
         elif len(parts) == 4 and parts[:2] == ["api", "review-jobs"]:

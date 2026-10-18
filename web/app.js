@@ -40,10 +40,10 @@ const icons = {
 const icon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${icons[name] || icons.code}</svg>`;
 const spinner = '<span class="spinner" aria-hidden="true"></span>';
 const categoryNames = {security:'Security',performance:'Performance',dead_code:'Dead code',architecture:'Architecture'};
-const viewNames = {inbox:'Review inbox',patches:'Patch queue',architecture:'Architecture',activity:'Run history',integrations:'Integrations',evaluations:'Evaluations',automation:'Automation',repositories:'Repositories',settings:'Settings',research:'Research & roadmap'};
+const viewNames = {inbox:'Review inbox',patches:'Patch queue',dependencies:'Dependencies',architecture:'Architecture',activity:'Run history',integrations:'Integrations',evaluations:'Evaluations',automation:'Automation',repositories:'Repositories',settings:'Settings',research:'Research & roadmap'};
 const state = {token:'',boot:null,repoId:localStorage.getItem('rivet.repo') || '',view:'inbox',runId:null,run:null,findings:[],graph:{nodes:[],edges:[]},patches:[],
   selected:null,detailTab:'overview',listTab:'open',search:'',category:'all',severity:'all',sources:{},patchFile:0,busy:'',settingsTab:'provider',runBenchmarks:false,runReproduction:false,
-  providerChoice:null,settingsStatus:null,mobile:false,runTests:false,verificationRunner:'local',remoteSourceConsent:false,research:null,loading:false};
+  providerChoice:null,settingsStatus:null,mobile:false,runTests:false,verificationRunner:'local',remoteSourceConsent:false,research:null,loading:false,dependencies:null};
 let poller = null;
 
 async function api(path, data) {
@@ -70,6 +70,7 @@ async function signIn(){const data={username:$('#login-username').value,password
 
 function applyRoleControls(){
   const required={"scan-dialog":"reviewer","start-scan":"reviewer","generate-local":"reviewer","generate-ai":"reviewer","save-feedback":"reviewer","feedback-dialog":"reviewer","evaluation-dialog":"reviewer","start-evaluation":"reviewer",verify:"maintainer",apply:"maintainer",revert:"maintainer","retry-review":"maintainer","add-repo":"owner","create-repo":"owner","repo-config":"owner","repository-settings":"owner",baseline:"owner","connection-dialog":"owner","save-connection":"owner","publish-review":"owner","test-provider":"owner","test-route":"owner","provider-choice":"owner","team-access":"owner","publication-preview":"owner","publish-patch":"owner","schedule-dialog":"owner","save-schedule":"owner","run-schedule":"owner","save-context":"owner","save-reproduction":"owner","generate-reproduction":"owner","approve-reproduction":"owner","test-runner":"owner"};
+  required['advisory-dialog']='owner';required['query-advisories']='owner';
   for(const element of document.querySelectorAll('[data-action]')){const role=required[element.dataset.action];if(role&&!can(role)){element.disabled=true;element.title=`Requires ${role} access`;}}
   if(!can('owner'))for(const form of document.querySelectorAll('#provider-form,#routing-form,#repository-form'))for(const field of form.querySelectorAll('input,select,textarea,button'))field.disabled=true;
 }
@@ -101,11 +102,12 @@ async function bootstrap(first = false){
   if(!boot.repositories.some(r=>r.id===state.repoId))state.repoId=boot.repositories[0]?.id||'';
   if(first || !state.runId)state.runId=currentRepo()?.latestRun||null;
   const running=activeScan();if(running)state.runId=running.id;
-  if(state.runId)await loadRun(state.runId,false);else{state.run=null;state.findings=[];state.graph={nodes:[],edges:[]};state.patches=[];}
+  if(state.runId)await loadRun(state.runId,false);else{state.run=null;state.findings=[];state.graph={nodes:[],edges:[]};state.patches=[];state.dependencies=null;}
   if(first)render();startPolling();
 }
 async function loadRun(id, draw=true){
   const data=await api('runs/'+id);state.runId=id;state.run=data.run;state.findings=data.findings;state.graph=data.graph;state.patches=data.patches;
+  state.dependencies=data.dependencies||null;
   if(!state.findings.some(f=>f.id===state.selected)){state.remoteSourceConsent=false;state.selected=(!state.boot.provider.hasKey?state.findings.find(f=>f.status==='open'&&f.fix)?.id:null)||state.findings.find(f=>f.status==='open')?.id||state.findings[0]?.id||null;state.detailTab='overview';}
   if(draw)render();if(state.selected&&!state.sources[state.selected])loadSource(state.selected);
 }
@@ -127,7 +129,7 @@ function startPolling(){
   },2200);
 }
 function sidebar(){
-  const nav=[['inbox','inbox','Review inbox',countStatus('open')],['patches','layers','Patch queue',repositoryPatches().filter(p=>p.status==='ready').length],['architecture','branch','Architecture'],['activity','activity','Run history'],['integrations','cloud','Integrations'],['evaluations','target','Evaluations'],['automation','clock','Automation']];
+  const nav=[['inbox','inbox','Review inbox',countStatus('open')],['patches','layers','Patch queue',repositoryPatches().filter(p=>p.status==='ready').length],['dependencies','layers','Dependencies'],['architecture','branch','Architecture'],['activity','activity','Run history'],['integrations','cloud','Integrations'],['evaluations','target','Evaluations'],['automation','clock','Automation']];
   return `<aside class="sidebar ${state.mobile?'mobile-open':''}" aria-label="Workspace navigation"><div class="brand"><span class="logo-mark">R</span><span class="brand-name">rivet</span><span class="tag">LOCAL</span></div>
     <div class="workspace"><span class="avatar">L</span><div class="grow"><div>${state.boot.auth?.enabled?'Team workspace':'Personal'}</div><small>${state.boot.auth?.enabled?esc(state.boot.auth.user.role):'Code integrity'}</small></div>${icon('down')}</div>
     <nav class="nav">${nav.map(([view,ic,label,count])=>`<button data-action="navigate" data-view="${view}" class="${state.view===view?'active':''}" ${state.view===view?'aria-current="page"':''} title="${label}">${icon(ic)}<span>${label}</span>${count?`<span class="nav-count">${count}</span>`:''}</button>`).join('')}</nav>
@@ -151,6 +153,7 @@ function inbox(){
   <div class="stat"><div class="stat-label">${icon('shield')}High priority</div><div class="stat-value">${critical}<small class="high">${critical?'needs attention':'clear'}</small></div><div class="stat-note">Critical + high severity</div></div>
   <div class="stat"><div class="stat-label">${icon('layers')}Patches ready</div><div class="stat-value">${ready}<small>${verified} verified</small></div><div class="stat-note">Guarded, reversible changes</div></div>
   <div class="stat"><div class="stat-label">${icon('branch')}Codebase context</div><div class="stat-value">${state.graph.edges.length}<small>import edges</small></div><div class="stat-note">${state.graph.nodes.length} files · ${state.run?.coverage?.pythonAst??0} Python ASTs</div></div></div>
+  ${state.run?.coverage?.advisories&&state.run.coverage.advisories.state!=='passed'?`<div class="cloud-banner">${icon('shield')}<span class="grow">${state.run.coverage.advisories.state==='failed'?'Dependency advisories require review.':'Dependency review is incomplete.'} Source-rule counts do not include dependency advisories.</span><button data-action="navigate" data-view="dependencies">Inspect dependencies${icon('chevron')}</button></div>`:''}
   ${!state.boot.provider.hasKey||!state.boot.provider.cloudEnabled?`<div class="cloud-banner">${icon('cloud')}<span class="grow">Local analysis is active. Connect a free cloud provider for contextual review and AI patches.</span><button data-action="navigate" data-view="settings">Connect provider ↗</button></div>`:''}
   ${progressBanner()}${contextStrip()}</div>
   <div class="review-workspace"><section class="inbox-column" aria-label="Findings"><div class="inbox-toolbar"><div class="toolbar-tabs">${[['open','Open',countStatus('open')],['resolved','Resolved',countStatus('resolved')],['suppressed','Filtered',countStatus('filtered')+countStatus('dismissed')],['all','All',state.findings.length]].map(([id,label,count])=>`<button class="tab-button ${state.listTab===id?'active':''}" data-action="list-tab" data-tab="${id}">${label}<small>${count}</small></button>`).join('')}</div></div>
@@ -215,6 +218,50 @@ function renderDetail(){if($('#detail')){$('#detail').innerHTML=findingDetail();
 function renderList(){if($('#findings-list'))$('#findings-list').innerHTML=findingList();}
 
 function patchesPage(){const patches=repositoryPatches();return `<div class="page">${pageHead('Patch queue','Reviewable, reversible changes across every scan in this repository.',`<button class="btn ghost" data-action="navigate" data-view="inbox">${icon('inbox')}Back to inbox</button>`)}${contextStrip()}${patches.length?`<div class="table-wrap"><table class="data-table"><thead><tr><th>Patch</th><th>Verification</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody>${patches.map(p=>`<tr class="clickable" data-action="open-patch" data-id="${esc(p.findingId)}" data-run="${esc(p.runId)}" tabindex="0"><td class="table-main">${esc(p.summary)}<br><code>${p.files.length} file${p.files.length===1?'':'s'} · ${esc(p.origin)}</code></td><td>${p.verification?badge(p.verification.level,p.verification.passed?'green':'neutral'):'Not run'}</td><td>${badge(p.status,p.status==='applied'||p.status==='ready'?'green':'neutral')}</td><td>${dateTime(p.createdAt)}</td><td>${icon('chevron')}</td></tr>`).join('')}</tbody></table></div>`:empty('No patches yet','Choose a finding in the inbox and generate a targeted patch.',`<button class="btn" data-action="navigate" data-view="inbox">Open review inbox</button>`)}</div>`;}
+function dependenciesPage(){
+  const d=state.dependencies,reviews=d?.advisories||[],latest=reviews[0];
+  const resultFor=id=>latest?.results?.find(r=>r.componentId===id);
+  const resultText=r=>!r?'Not queried':r.status!=='complete'?`Partial · ${r.advisories.length} returned`:`${r.advisories.filter(a=>!a.withdrawn).length} active advisories`;
+  return `<div class="page">${pageHead('Dependencies','Inspect the inventory. Choose what leaves this machine.',`<button class="btn ghost" data-action="scan-dialog">${icon('play')}Run analysis</button>${d?`<a class="btn" href="/api/runs/${esc(state.runId)}/sbom">${icon('download')}CycloneDX 1.6</a>`:''}`)}${contextStrip()}
+    ${!d?empty('A fresh inventory is needed','Run local analysis to inspect supported manifests and locks. Advisory checks are separate and off by default.'):HTMLDependencies(d,latest,resultFor,resultText)}
+    </div>`;
+}
+function HTMLDependencies(d,latest,resultFor,resultText){
+  const exact=d.components.filter(c=>c.version).length;
+  return `<div class="dependency-summary"><span>${badge(d.status,d.status==='incomplete'?'amber':'neutral')} ${d.components.length} component${d.components.length===1?'':'s'} · ${exact} exact version${exact===1?'':'s'} · ${d.manifests.length} manifests</span><span class="mono">${esc(d.sourceHash.slice(0,12))} · ${dateTime(d.at)}</span></div>
+    <p class="verification-note">${esc(d.basis)}. Source and package installation never run during inspection. An import candidate does not establish vulnerable-symbol reachability.</p>
+    ${d.issues.length?`<details class="dependency-coverage"><summary>${d.issues.length} coverage limitations</summary><ul>${d.issues.map(i=>`<li><code>${esc(i.path)}</code> · ${esc(i.reason)}</li>`).join('')}</ul></details>`:''}
+    ${latest?`<div class="dependency-receipt"><div class="spread"><strong>Latest OSV review</strong>${badge(latest.gate==='failed'?'review required':latest.gate||latest.status,latest.gate==='passed'?'green':latest.gate==='failed'?'red':'amber')}</div><p>${dateTime(latest.at)} · ${latest.requests} request attempt${latest.requests===1?'':'s'} · ${latest.results.length}/${d.components.length} selected components · ${esc(latest.status)} response coverage</p><p class="verification-note">${latest.gate==='passed'?'No active advisories returned for this bounded exact-coordinate inventory. This is not a safety guarantee.':latest.gate==='failed'?'Returned advisories require review. Severity, exploitability and compatibility are not inferred.':'Partial inventory, selection or feed coverage prevents a complete dependency result.'}</p></div>`:''}
+    ${d.components.length?`<div class="dependency-toolbar"><span>Choose up to 20 exact coordinates for a one-time OSV lookup.</span><button class="btn" data-action="advisory-dialog">${icon('shield')}Review selected</button></div><div class="table-wrap"><table class="data-table dependency-table"><thead><tr><th>Select</th><th>Package / version</th><th>Evidence</th><th>Import evidence</th><th>Latest OSV response</th><th></th></tr></thead><tbody>${d.components.map(c=>`<tr><td><input type="checkbox" class="dependency-select" value="${esc(c.id)}" aria-label="Select ${esc(c.name)} ${esc(c.version||'unresolved')} for OSV" ${!c.version?'disabled':''}></td><td class="table-main">${esc(c.name)}<br><code>${esc(c.version||'Unresolved constraint')}</code> <small>${esc(c.ecosystem)}</small></td><td><code>${esc(c.path)}</code><br><small>${c.direct===true?'Direct declaration':c.direct===false?'Transitive lock entry':'Selection unknown'}${c.conditional?' · conditional':''}</small></td><td>${badge(c.reachability.state)}<br><small>${c.reachability.imports.length} candidate locations</small></td><td>${esc(resultText(resultFor(c.id)))}</td><td><button class="btn ghost" data-action="dependency-details" data-id="${esc(c.id)}">Inspect${icon('chevron')}</button></td></tr>`).join('')}</tbody></table></div>`:empty('No supported package entries','Inspect coverage limitations. No detected component is not proof that a project has no dependencies.')}
+    ${d.advisories.length?`<details class="dependency-coverage"><summary>Retained review history · ${d.advisories.length}</summary><ul>${d.advisories.map(r=>`<li>${dateTime(r.at)} · ${esc(r.status)} · ${r.requests} request attempts · <code>${esc(r.id)}</code></li>`).join('')}</ul></details>`:''}`;
+}
+function dependencyDetails(id){
+  const d=state.dependencies,c=d?.components.find(c=>c.id===id);if(!c)return;
+  const report=d.advisories[0],r=report?.results.find(r=>r.componentId===id),edges=d.edges[id]||[];
+  showModal(c.name+' · '+(c.version||'unresolved'),`${c.ecosystem} · scanned ${dateTime(d.at)} · ${d.sourceHash.slice(0,12)}`,
+    `<div class="notice"><code>${esc(c.purl)}</code><br>${esc(c.provenance)} · <code>${esc(c.path)}${c.location?' / '+esc(c.location):''}</code></div>
+    <h3>Import evidence</h3><p class="verification-note">${esc(c.reachability.reason)}</p>${c.reachability.imports.length?`<ul>${c.reachability.imports.map(i=>`<li><code>${esc(i.path)}:${i.line}</code> · ${esc(i.basis)}</li>`).join('')}</ul>`:''}
+    <h3>Known outgoing lock edges · ${edges.length}</h3><p class="verification-note">${edges.map(id=>{const target=d.components.find(c=>c.id===id);return esc(target?target.name+'@'+target.version:id);}).join(', ')||'No edges recorded. This does not prove that no dependencies exist.'}</p>
+    <h3>Advisory evidence</h3>${!r?'<p class="verification-note">This component was not selected in the latest review. No advisory lookup is implied.</p>':`<p class="verification-note">${esc(r.status)} · ${dateTime(report.at)} · api.osv.dev · exact coordinate</p>${r.error?`<div class="notice warning">${esc(r.error)}</div>`:''}${r.advisories.map(a=>`<section class="dependency-advisory"><div class="spread"><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.id)} ↗</a>${badge(a.withdrawn?'withdrawn':'reported',a.withdrawn?'neutral':'amber')}</div><p>${esc(a.summary)}</p><p class="verification-note">Upstream fixed-version events: ${esc(a.fixedVersions.join(', ')||'none reported')}. ${esc(a.remediation)}.</p>${a.severity.length?`<p class="verification-note">Reported vectors: ${esc(a.severity.map(s=>s.type+' '+s.score).join('; '))}</p>`:''}</section>`).join('')}${r.status==='complete'&&!r.advisories.length?'<p class="verification-note">No advisories returned for this exact coordinate at this time. This is not proof of safety.</p>':''}`}`,
+    '<button class="btn" data-action="close-modal">Close</button>');
+}
+function advisoryDialog(){
+  const ids=[...document.querySelectorAll('.dependency-select:checked')].map(e=>e.value);
+  if(!ids.length||ids.length>20){toast('Select one to twenty exact components.',true);return;}
+  const coordinates=state.dependencies.components.filter(c=>ids.includes(c.id));
+  showModal('Review selected coordinates','One request scope. No saved consent or background polling.',
+    `<p>Send only these package names, ecosystems and versions to <strong>https://api.osv.dev/v1/query</strong>. Private package names can reveal project information. No source, registry URL, provider key or SCM credential is included.</p><pre class="log">${esc(coordinates.map(c=>c.ecosystem+' / '+c.name+'@'+c.version).join('\n'))}</pre><p class="verification-note">Up to three pages per unique coordinate, forty request attempts and a sixty-second admission budget. Socket inactivity timeout is at most ten seconds; no redirects or automatic retries. Retained reports remain bound to this scan snapshot.</p><label class="checkbox"><input id="osv-consent" type="checkbox"><span>I permit this one-time transmission of the listed coordinates to OSV.</span></label><div id="modal-error" class="form-status error" role="alert"></div>`,
+    '<button class="btn ghost" data-action="close-modal">Cancel</button><button class="btn primary" data-action="query-advisories">Query OSV</button>');
+  state.advisorySelection={runId:state.runId,ids};
+}
+async function queryAdvisories(button){
+  if(!$('#osv-consent').checked){$('#modal-error').textContent='Explicit coordinate-sharing consent is required.';return;}
+  const selection=state.advisorySelection;$('#modal-error').textContent='';button.disabled=true;button.textContent='Checking OSV…';
+  $('#osv-consent').checked=false;
+  try{await api(`runs/${selection.runId}/advisories`,{componentIds:selection.ids,consent:true});closeModal();state.advisorySelection=null;await loadRun(selection.runId,false);render();toast('Advisory receipt retained. Review coverage and upstream evidence.');}
+  catch(error){if($('#modal-error'))$('#modal-error').textContent=error.message;}
+  finally{if(button.isConnected){button.disabled=false;button.textContent='Query OSV';}applyRoleControls();}
+}
 function architecturePage(){
   const repo=currentRepo(),nodes=state.graph.nodes.filter(n=>state.graph.edges.some(e=>e.source===n.path||e.target===n.path));
   const graphNodes=nodes.slice(0,16),h=Math.max(300,graphNodes.length*60+20),positions=new Map(graphNodes.map((n,i)=>[n.path,{x:35+(i%2)*260,y:35+Math.floor(i/2)*80}]));
@@ -304,7 +351,7 @@ async function saveContext(){try{await api('context',{id:state.editContext,repoI
 
 function render(){
   if(!state.boot)return;
-  const views={inbox,patches:patchesPage,architecture:architecturePage,activity:activityPage,integrations:integrationsPage,evaluations:evaluationsPage,automation:automationPage,repositories:repositoriesPage,settings:settingsPage,research:researchPage};
+  const views={inbox,patches:patchesPage,dependencies:dependenciesPage,architecture:architecturePage,activity:activityPage,integrations:integrationsPage,evaluations:evaluationsPage,automation:automationPage,repositories:repositoriesPage,settings:settingsPage,research:researchPage};
   $('#app').innerHTML=`<div class="layout">${sidebar()}<main id="main" class="main" tabindex="-1">${topbar()}${state.boot.auth?.enabled?`<div class="session-strip"><span>${esc(state.boot.auth.user.name)} · ${esc(state.boot.auth.user.role)}</span><button data-action="sign-out">Sign out</button></div>`:''}${(views[state.view]||inbox)()}</main></div>`;
   document.title=`${viewNames[state.view]} · Rivet`;setProgress();focusDiff();applyRoleControls();
 }
@@ -461,6 +508,9 @@ document.addEventListener('click',async event=>{
       try{const result=await api(`findings/${state.selected}/feedback`,{action:element.dataset.mode,reason:$('#feedback-reason').value});state.findings=state.findings.map(f=>f.id===result.id?result:f);closeModal();render();toast(element.dataset.mode==='dismiss'?'Dismissal remembered for future scans.':'Finding restored to inbox.');}catch(error){$('#modal-error').textContent=error.message;}
     }
     else if(action==='export-dialog')exportDialog();
+    else if(action==='dependency-details')dependencyDetails(element.dataset.id);
+    else if(action==='advisory-dialog')advisoryDialog();
+    else if(action==='query-advisories')await queryAdvisories(element);
     else if(action==='run-details'){if(state.run)await inspectRun(state.run.id);}
     else if(action==='inspect-run')await inspectRun(element.dataset.id);
     else if(action==='open-run'){await loadRun(element.dataset.id,false);state.view='inbox';render();}
