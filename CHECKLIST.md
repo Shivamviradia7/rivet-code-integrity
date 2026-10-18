@@ -145,3 +145,14 @@ Never call a patch production-proven merely because it parses. Receipts distingu
 - [x] User authorized GitHub use; created private Shivamviradia7/rivet-code-integrity and verified existing Git credential-helper access without inspecting tokens.
 - [x] Uploaded 98 reviewed allowlisted project files to private GitHub main; verified remote source commit 5b0f617 and credential/runtime exclusions, then recorded publication evidence.
 - [x] Remote orchestration regression suite on 18 October: 165 tests, 164 passed, one Windows symlink-privilege skip; no live model, runner or paid resource used.
+
+## Stage 3 progress — native language parsing
+
+- [x] Research official Tree-sitter grammar/runtime contracts, OSV pagination and CycloneDX schema before deeper-analysis implementation; record scope and decisions in docs/ANALYSIS_DEPTH.md.
+- [x] Optional pinned JS/JSX/TS/TSX grammar wheels in a project virtual environment; fixed bounded parser worker, no source execution, explicit missing/error/incomplete states and native imports/sink syntax.
+- [x] Per-file parser coverage, TypeScript/TSX syntax verification, changed-parser apply/publication guards, parser-aware evaluation identity and launcher/setup support.
+- [x] Browser fixture: three parsed files, one deliberate syntax failure, one real import edge and one DOM candidate; comments/strings do not become findings or edges. Actual workbench reports all grammar versions available.
+- [x] Native synthetic evaluation: TP 12 / FP 1 / FN 2, F1 88.9%; prior heuristic result remains archived. No production-quality or complete dataflow claim.
+- [x] Fixed a scan/audit completion race exposed during acceptance; completion, latest-run pointer and audit event now commit atomically, with fault rollback coverage.
+- [x] Final suite: 176 tests, 175 passed, one Windows symlink-privilege skip; six base-runtime fallback/HTTP tests and compile/JS checks passed. No live model or paid service used.
+- [ ] Complete bounded interprocedural dataflow, dependency/advisory/reachability/SBOM workflows and the remaining Stage 3 pillars.

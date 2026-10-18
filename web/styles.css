@@ -29,3 +29,5 @@
 .runtime-evidence .verification-note{margin:10px 0 0}
 
 .repro-editor{font:11px/1.7 var(--mono);tab-size:4;min-height:220px}.repro-controls{padding:12px 0;border-top:1px solid var(--line);margin-top:6px}.repro-controls>.btn{margin-bottom:12px}
+
+.parser-settings .form-fields p{max-width:none}

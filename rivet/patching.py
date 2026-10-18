@@ -172,6 +172,8 @@ class Patches:
             if digest(files.get(file["path"], "")) != file["beforeHash"]:
                 raise ValueError("Patch is stale: source changed. Rescan and regenerate.")
         started, checks = time.monotonic(), []
+        from . import parsing
+        parser_policy=parsing.fingerprint()
         initial_policy=policy_digest(repo)
         differential, benchmark = None, None
         updated = {**files, **{f["path"]: f["after"] for f in patch["files"]}}
@@ -191,11 +193,19 @@ class Patches:
                         compile(source, path, "exec")
                     elif suffix == ".json":
                         json.loads(source)
-                    elif suffix in {".js", ".mjs", ".cjs"} and shutil.which("node"):
-                        p = subprocess.run([shutil.which("node"), "--check", str(scratch/path)], capture_output=True, timeout=15, shell=False,
-                                           env={k: v for k, v in os.environ.items() if k.upper() not in {"NODE_OPTIONS", "NODE_PATH"}})
-                        if p.returncode:
-                            raise ValueError(p.stderr.decode(errors="replace")[:1500])
+                    elif suffix in parsing.EXTENSIONS:
+                        parsed=parsing.scan({path:source})[path]
+                        if parsed["status"]=="parsed":
+                            checks.append({"name":"Syntax · "+path,"status":"passed","detail":"Parsed without executing source using "+parsed["parser"]+". This is syntax evidence, not type checking or runtime correctness."})
+                            continue
+                        if parsed["status"]!="unavailable":
+                            raise ValueError("; ".join(d["message"] for d in parsed["diagnostics"]) or "Parser refused incomplete syntax")
+                        if suffix not in {".js",".mjs",".cjs"} or not shutil.which("node"):
+                            checks.append({"name":"Syntax · "+path,"status":"unavailable","detail":"Install the optional Stage 3 grammar in the app's Python environment. Export for review; apply is disabled."})
+                            continue
+                        from .verification import execute
+                        syntax=execute(scratch,[shutil.which("node"),"--check",str(scratch/path)],timeout=15)
+                        if syntax["status"]!="passed":raise ValueError(syntax["output"][:1500])
                     else:
                         checks.append({"name": "Syntax · " + path, "status": "unavailable", "detail": "No installed parser for this file type. Export for manual review; apply is disabled."})
                         continue
@@ -276,6 +286,8 @@ class Patches:
             checks.append({"name":"Stable repository policy","status":"failed","detail":"Repository execution or review policy changed during verification; verify again."})
         if run_reproduction and reproduction_hash!=self.reproductions.fingerprint(patch["id"]):
             checks.append({"name":"Stable reproduction revision","status":"failed","detail":"The reproduction or approval changed during verification; verify again."})
+        if parser_policy!=parsing.fingerprint():
+            checks.append({"name":"Stable parser runtime","status":"failed","detail":"Parser runtime or grammar changed during verification; verify again."})
         remote_hash=differential.get("configurationHash") if remote else None
         if remote:
             try:self.remote_verification.require_current(repo,{"remoteExecutionHash":remote_hash})
@@ -285,7 +297,7 @@ class Patches:
                    "level": "regression-tested" if run_tests and not blocking else "structural" if not blocking else "needs-review",
                    "passed": not blocking, "coverage": coverage, "contextHash": digest(json.dumps(files, sort_keys=True)),
                    "policyHash": initial_policy, "reviewPolicyHash": review_policy,"externalContextHash":external_context,
-                   "verificationVersion":4,"differential":differential,"benchmark":benchmark,"remoteExecutionHash":remote_hash,
+                   "verificationVersion":5,"differential":differential,"benchmark":benchmark,"remoteExecutionHash":remote_hash,"parserPolicyHash":parser_policy,
                    "reproduction":reproduction_result,"reproductionHash":reproduction_hash}
         return self.store.update("patches", patch["id"], verification=receipt, status="ready" if not blocking else "blocked")
 
@@ -300,6 +312,8 @@ class Patches:
         if patch["status"] != "ready" or not receipt or not receipt["passed"]:
             raise ValueError("Patch must pass available verification before applying")
         self.remote_verification.require_current(repo,receipt)
+        from .parsing import require_current
+        require_current(receipt)
         if receipt.get("reproductionHash") and receipt["reproductionHash"]!=self.reproductions.fingerprint(patch["id"]):
             raise ValueError("Reproduction changed after verification; verify again")
         if receipt.get("externalContextHash",digest("[]") if hasattr(self,"context") else None)!=self.context_hash(repo):

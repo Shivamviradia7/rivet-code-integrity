@@ -219,6 +219,18 @@ class TeamHttpCase(unittest.TestCase):
         event=next(e for e in self.engine.store.all("events") if e["action"]=="scan.completed" and e["runId"]==result["id"])
         self.assertEqual(event["actor"]["id"],actor["id"])
 
+    def test_failed_audit_cannot_publish_a_completed_scan_or_repo_pointer(self):
+        previous=self.engine.repository(self.repo["id"])["latestRun"]
+        original=self.engine.store.event
+        def fail_completion(action,**details):
+            if action=="scan.completed":raise ValueError("Fixture audit write failure")
+            return original(action,**details)
+        with patch.object(self.engine.store,"event",side_effect=fail_completion):
+            result=self.engine.start_scan(self.repo["id"],cloud=False,synchronous=True)
+        self.assertEqual(result["status"],"failed")
+        self.assertEqual(self.engine.repository(self.repo["id"])["latestRun"],previous)
+        self.assertFalse(any(e.get("runId")==result["id"] and e["action"]=="scan.completed" for e in self.engine.store.all("events")))
+
 
 class StorageMigrationCase(unittest.TestCase):
     def setUp(self):

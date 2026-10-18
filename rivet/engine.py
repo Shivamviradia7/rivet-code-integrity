@@ -143,6 +143,7 @@ class Engine:
         return self.store.put("repos", repo)
 
     def bootstrap(self):
+        from .parsing import public as parser_public
         repos = self.store.all("repos")
         for repo in repos:
             repo["remoteExecution"] = self.remote_verification.public(repo)
@@ -154,7 +155,7 @@ class Engine:
                 "events": self.store.all("events")[:30], "version": VERSION, "appRoot": str(self.app_root),
                 "integrations": self.integrations.public(), "evaluations": self.evaluations.public(), "publications":self.store.all("publications")[:100],
                 "schedules":self.schedules.public(), "context":self.store.all("context")[:200],
-                "remoteRunner":self.remote_verification.public()}
+                "remoteRunner":self.remote_verification.public(),"parsers":parser_public()}
 
     def start_scan(self, repo_id, mode="full", base="HEAD", cloud=True, synchronous=False, source=None):
         repo = self.repository(repo_id)
@@ -222,7 +223,8 @@ class Engine:
                 selected.discard("")
                 found = [f for f in found if f["path"] in selected]
             coverage.update({"scopeFiles": len(set(files) & selected), "pythonAst": sum(p.endswith(".py") for p in files),
-                             "jsTsHeuristic": sum(Path(p).suffix in {".js", ".ts", ".jsx", ".tsx", ".mjs", ".cjs"} for p in files),
+                             "jsTsHeuristic": sum(p["status"]=="unavailable" for p in graph["parserCoverage"]),
+                             "jsTsParsed":sum(p["status"]=="parsed" for p in graph["parserCoverage"]),"parserCoverage":graph["parserCoverage"],
                              "parseErrors": graph["parseErrors"], "cloudFiles": [], "cloudOmitted": len(set(files) & selected)})
             run["coverage"] = coverage
             run["git"] = {"head": run["source"]["head"], "status": "immutable remote snapshot"} if repo.get("remote") else {
@@ -254,9 +256,10 @@ class Engine:
                 self.store.put("findings", item)
             run.update(status="completed", phase="Completed", progress=100, finishedAt=now(), findingCount=len(found),
                        durationMs=round((time.monotonic()-started)*1000))
-            self.store.put("runs", run)
-            self.store.update("repos", repo["id"], latestRun=run["id"])
-            self.store.event("scan.completed", repoId=repo["id"], runId=run["id"], count=len(found))
+            with self.store.atomic():
+                self.store.put("runs", run)
+                self.store.update("repos", repo["id"], latestRun=run["id"])
+                self.store.event("scan.completed", repoId=repo["id"], runId=run["id"], count=len(found))
         except Exception as exc:
             # Sanitized operational messages only; never retain raw HTTP/provider payloads.
             message = str(exc)[:500] if isinstance(exc, (ValueError, OSError)) else "Unexpected scan failure; inspect the local server console."

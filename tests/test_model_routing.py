@@ -219,7 +219,10 @@ class RoutingWorkflowCase(unittest.TestCase):
         self.assertEqual(len(result["cases"]),28)
         self.assertEqual(result["usage"],[])
         self.assertEqual(result["metrics"]["truePositive"],12)
-        self.assertEqual(result["metrics"]["falsePositive"],2)
+        versions=result["parser"]["versions"]
+        native=bool(versions["tree-sitter"] and versions["tree-sitter-javascript"])
+        self.assertEqual(result["metrics"]["falsePositive"],1 if native else 2)
+        self.assertTrue(result["parserPolicyHash"])
         self.assertEqual(result["metrics"]["falseNegative"],2)
 
     def test_cloud_evaluation_does_not_report_local_results_as_a_complete_cloud_benchmark(self):

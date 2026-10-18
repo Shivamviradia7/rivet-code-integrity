@@ -111,6 +111,8 @@ def finding(path, line, rule, title, category, severity, explanation, evidence, 
 
 
 def analyze(files, policies=None, baseline=None):
+    from .parsing import scan as parse_sources
+    parsed_js=parse_sources(files)
     policies = policies or {}
     findings, edges, symbols, parse_errors = [], [], {}, []
     module_paths = {}
@@ -241,14 +243,20 @@ def analyze(files, policies=None, baseline=None):
                                 "This may create an N+1 query pattern. Consider a batch query; verify transaction ordering and measure query count before changing behavior.", 0.82)
                             break
         if Path(path).suffix in {".js", ".ts", ".jsx", ".tsx", ".mjs", ".cjs"}:
-            for match in re.finditer(r'''(?:from\s*|require\s*\(\s*|import\s*)['"]([^'"]+)['"]''', text):
-                module = match.group(1)
+            parsed=parsed_js[path]
+            real=parsed["status"]=="parsed"
+            if parsed["status"] in {"invalid","incomplete"}:
+                parse_errors.append({"path":path,"error":"; ".join(d["message"] for d in parsed["diagnostics"]) or "Parser rejected incomplete source"})
+            imports=parsed["imports"] if real else ([{"module":m.group(1),"line":text.count("\n",0,m.start())+1} for m in re.finditer(r'''(?:from\s*|require\s*\(\s*|import\s*)['"]([^'"]+)['"]''',text)] if parsed["status"]=="unavailable" else [])
+            if real:symbols[path]=parsed["symbols"]
+            for imported in imports:
+                module = imported["module"]
                 if module.startswith("."):
                     import posixpath
                     base = posixpath.normpath(posixpath.join(posixpath.dirname(path), module))
                     target = next((p for p in [base] + [base + e for e in [".ts", ".tsx", ".js", ".jsx", "/index.ts", "/index.js"]] if p in files), None)
                     if target:
-                        edges.append({"source": path, "target": target, "line": text.count("\n", 0, match.start()) + 1})
+                        edges.append({"source": path, "target": target, "line": imported["line"]})
             rules = [
                 (r"\beval\s*\(", "security.js-eval", "Dynamic JavaScript execution", "security", "high", "Review eval input provenance. Prefer constrained parsing; this lightweight check does not establish taint flow."),
                 (r"\.innerHTML\s*=", "security.dom-html", "Raw HTML reaches a DOM sink", "security", "high", "If the assigned value is untrusted it can introduce XSS. Use textContent for text or a reviewed sanitizer for intentional markup."),
@@ -258,7 +266,7 @@ def analyze(files, policies=None, baseline=None):
                 if line.lstrip().startswith(("//", "/*", "*")):
                     continue
                 for pattern, rule, title, cat, sev, explanation in rules:
-                    if re.search(pattern, line):
+                    if (any(r["line"]==i and r["rule"]==rule for r in parsed["risks"]) if real else parsed["status"]=="unavailable" and re.search(pattern, line)):
                         findings.append(finding(path, i, rule, title, cat, sev, explanation, line, 0.77))
         for i, line in enumerate(lines, 1):
             if re.search(r'''(?i)\b(api_key|secret_key|access_token|password)\s*[:=]\s*['"][^'"]{12,}['"]''', line):
@@ -300,4 +308,5 @@ def analyze(files, policies=None, baseline=None):
     dedup = {f["fingerprint"]: f for f in findings}
     result = sorted(dedup.values(), key=lambda f: (RANK[f["severity"]], -f["confidence"], f["path"], f["line"]))
     return result, {"nodes": [{"path": p, "symbols": symbols[p], "lines": len(files[p].splitlines())} for p in files],
-                    "edges": edges, "parseErrors": parse_errors}
+                    "edges": edges, "parseErrors": parse_errors,
+                    "parserCoverage":[{"path":p,"status":r["status"],"parser":r["parser"]} for p,r in parsed_js.items()]}
