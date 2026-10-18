@@ -93,8 +93,8 @@ class Evaluations:
                             item["status"] = "filtered"
                 outcome = score(found, case["expected"])
                 record["usage"].extend(run["usage"])
-                record["cases"].append({"id": case["id"], **outcome, "complete": not graph["parseErrors"] and not graph.get("dataflow",{}).get("budgetExceeded") and (not cloud or run["cloudStatus"] == "completed"),
-                                        "cloudStatus": run["cloudStatus"], "errors": run.get("cloudErrors", [])+[e["path"]+": "+e["error"] for e in graph["parseErrors"]]+["Dataflow: "+reason for reason in graph.get("dataflow",{}).get("reasons",[])]})
+                record["cases"].append({"id": case["id"], **outcome, "complete": not graph["parseErrors"] and not graph.get("dataflow",{}).get("budgetExceeded") and not graph.get("jsDataflow",{}).get("budgetExceeded") and (not cloud or run["cloudStatus"] == "completed"),
+                                        "cloudStatus": run["cloudStatus"],"jsDataflow":graph.get("jsDataflow"), "errors": run.get("cloudErrors", [])+[e["path"]+": "+e["error"] for e in graph["parseErrors"]]+["Dataflow: "+reason for reason in graph.get("dataflow",{}).get("reasons",[])]+["JS/TS dataflow: "+reason for reason in graph.get("jsDataflow",{}).get("reasons",[])]})
                 self.store.put("evaluations", record)
             counts = {key: sum(c[key] for c in record["cases"]) for key in ["truePositive", "falsePositive", "falseNegative"]}
             tp, fp, fn = [counts[k] for k in ["truePositive", "falsePositive", "falseNegative"]]

@@ -380,7 +380,8 @@ def policy_hash():
     from .inspection import digest,_LOADED_INSPECTION_HASH
     if digest(Path(__file__).read_bytes())!=_LOADED_DATAFLOW_HASH or digest(Path(__file__).with_name("inspection.py").read_bytes())!=_LOADED_INSPECTION_HASH:
         raise ValueError("Analysis code changed on disk; restart Rivet before verification or analysis")
-    return digest(_LOADED_DATAFLOW_HASH+_LOADED_INSPECTION_HASH+sys.version.split()[0])
+    from .jsflow import fingerprint
+    return digest(_LOADED_DATAFLOW_HASH+_LOADED_INSPECTION_HASH+fingerprint()+sys.version.split()[0])
 
 
 def require_current(receipt):

@@ -291,7 +291,9 @@ def analyze(files, policies=None, baseline=None):
                         "Move credentials to environment/configured secret storage and rotate any exposed value. Detection does not verify whether this credential is live.", "[credential-like value redacted]", 0.85))
     from .dataflow import analyze as flow_analysis
     flow_issues,flow_coverage=flow_analysis(trees)
-    for issue in flow_issues:
+    from .jsflow import scan as js_flow_analysis
+    js_flow=js_flow_analysis(files,parsed_js)
+    for issue in flow_issues+js_flow["issues"]:
         existing=next((f for f in findings if f["path"]==issue["path"] and f["line"]==issue["line"] and f["rule"]==issue["rule"]),None)
         if not existing:
             source_lines=files[issue["path"]].splitlines()
@@ -302,6 +304,7 @@ def analyze(files, policies=None, baseline=None):
                 source_lines[issue["line"]-1],confidence)
             findings.append(existing)
         existing["dataflow"]=issue["dataflow"]
+        if issue["dataflow"]["kind"]=="bounded-js-ts-taint":existing["confidence"]=max(existing["confidence"],.82 if issue["uncertain"] else .88)
     unique_edges = {f'{e["source"]}>{e["target"]}': e for e in edges}
     edges = list(unique_edges.values())
     for boundary in policies.get("boundaries", []):
@@ -338,4 +341,4 @@ def analyze(files, policies=None, baseline=None):
     result = sorted(dedup.values(), key=lambda f: (RANK[f["severity"]], -f["confidence"], f["path"], f["line"]))
     return result, {"nodes": [{"path": p, "symbols": symbols[p], "lines": len(files[p].splitlines())} for p in files],
                     "edges": edges, "parseErrors": parse_errors,
-                    "parserCoverage":[{"path":p,"status":r["status"],"parser":r["parser"]} for p,r in parsed_js.items()],"dataflow":flow_coverage,"analysisPolicyHash":analysis_policy}
+                    "parserCoverage":[{"path":p,"status":r["status"],"parser":r["parser"]} for p,r in parsed_js.items()],"dataflow":flow_coverage,"jsDataflow":js_flow["coverage"],"analysisPolicyHash":analysis_policy}

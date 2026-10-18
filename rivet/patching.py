@@ -217,9 +217,9 @@ class Patches:
                     checks.append({"name": "Syntax · " + path, "status": "failed", "detail": str(exc)[:1500]})
             old_findings, old_graph = analyze(files, repo, repo.get("baseline"))
             new_findings, new_graph = analyze(updated, repo, repo.get("baseline"))
-            incomplete=any(g["parseErrors"] or g.get("dataflow",{}).get("budgetExceeded") for g in [old_graph,new_graph])
+            incomplete=any(g["parseErrors"] or g.get("dataflow",{}).get("budgetExceeded") or g.get("jsDataflow",{}).get("budgetExceeded") for g in [old_graph,new_graph])
             checks.append({"name":"Analysis coverage","status":"unavailable" if incomplete else "passed",
-                "detail":"Parsing or bounded dataflow did not complete; inspect scan coverage before applying." if incomplete else "Bounded syntax/rule/dataflow passes finished. Unmodeled/dynamic behavior and runtime reachability remain outside this evidence."})
+                "detail":"Parsing or bounded dataflow did not complete; inspect scan coverage before applying." if incomplete else "Available bounded syntax/rule/dataflow passes finished. Optional JS/TS flow: "+new_graph.get("jsDataflow",{}).get("status","not-applicable")+". Unmodeled/dynamic behavior and runtime reachability remain outside this evidence."})
             target = self.store.get("findings", patch["findingId"])
             if target["origin"] == "local":
                 before_count = sum(f["path"] == target["path"] and f["rule"] == target["rule"] for f in old_findings)
@@ -307,6 +307,7 @@ class Patches:
                    "policyHash": initial_policy, "reviewPolicyHash": review_policy,"externalContextHash":external_context,
                    "verificationVersion":6,"differential":differential,"benchmark":benchmark,"remoteExecutionHash":remote_hash,"parserPolicyHash":parser_policy,"analysisPolicyHash":analysis_policy,
                    "dataflow":{"baseline":old_graph.get("dataflow"),"patched":new_graph.get("dataflow")},
+                   "jsDataflow":{"baseline":old_graph.get("jsDataflow"),"patched":new_graph.get("jsDataflow")},
                    "reproduction":reproduction_result,"reproductionHash":reproduction_hash}
         return self.store.update("patches", patch["id"], verification=receipt, status="ready" if not blocking else "blocked")
 

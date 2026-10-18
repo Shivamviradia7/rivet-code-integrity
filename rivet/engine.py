@@ -232,7 +232,7 @@ class Engine:
                 "manifests":len(dependency_inventory["manifests"]),"issues":len(dependency_inventory["issues"])}
             coverage.update({"scopeFiles": len(set(files) & selected), "pythonAst": sum(p.endswith(".py") for p in files),
                              "jsTsHeuristic": sum(p["status"]=="unavailable" for p in graph["parserCoverage"]),
-                             "jsTsParsed":sum(p["status"]=="parsed" for p in graph["parserCoverage"]),"parserCoverage":graph["parserCoverage"],"dataflow":graph["dataflow"],
+                             "jsTsParsed":sum(p["status"]=="parsed" for p in graph["parserCoverage"]),"parserCoverage":graph["parserCoverage"],"dataflow":graph["dataflow"],"jsDataflow":graph["jsDataflow"],
                              "parseErrors": graph["parseErrors"], "cloudFiles": [], "cloudOmitted": len(set(files) & selected)})
             run["coverage"] = coverage
             run["git"] = {"head": run["source"]["head"], "status": "immutable remote snapshot"} if repo.get("remote") else {
@@ -399,4 +399,4 @@ class Engine:
             results.append(result)
         return {"$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0", "runs": [{
             "tool": {"driver": {"name": "Rivet", "version": VERSION, "rules": list(rules.values())}},
-            "results":results,"properties":{"dataflow":run.get("coverage",{}).get("dataflow")}}]}
+            "results":results,"properties":{"dataflow":run.get("coverage",{}).get("dataflow"),"jsDataflow":run.get("coverage",{}).get("jsDataflow")}}]}

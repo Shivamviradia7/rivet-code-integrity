@@ -15,6 +15,8 @@ def quality_gate(run, findings, threshold="high", min_confidence=0.8):
         incomplete.append("Source contains syntax/parser errors")
     if coverage.get("dataflow",{}).get("budgetExceeded"):
         incomplete.append("Requested bounded dataflow analysis exceeded its budget")
+    if coverage.get("jsDataflow",{}).get("budgetExceeded"):
+        incomplete.append("Native JS/TS dataflow is incomplete or exceeded its budget")
     if run.get("cloudRequested") and run.get("cloudStatus") != "completed":
         incomplete.append("Requested cloud review did not cover the complete scope")
     if coverage.get("scopeOmitted"):

@@ -165,7 +165,7 @@ Never call a patch production-proven merely because it parses. Receipts distingu
 - [x] Bind receipts/apply/publication to loaded analysis identity; refuse changed disk code until restart. Prior receipts require re-verification.
 - [x] Full suite: 192 tests, 191 passed, one Windows symlink-privilege skip; five base-runtime fallback/HTTP checks, compile/JS checks and official SARIF schema validation passed.
 - [x] Actual website: free Groq generates a two-line SQLite parameterization; two compatibility tests pass on each copy; the exact reviewed injection probe fails before and passes after. Ready patch retained without applying source; no key value inspected.
-- [ ] Finish JS/TS flow, dependency/advisory/reachability/SBOM, live Linux isolation, remote probes/benchmarks, cross-repository policies, adversarial suites and full Stage 3 audit.
+- [ ] Finish full semantic/dependency reachability, verified upgrades, live Linux isolation, remote probes/benchmarks, cross-repository policies, adversarial suites and full Stage 3 audit. Bounded JS/TS flow and dependency inventory/advisory/SBOM milestones are recorded below.
 
 ## Stage 3 progress — dependency intelligence
 
@@ -174,4 +174,13 @@ Never call a patch production-proven merely because it parses. Receipts distingu
 - [x] Per-request coordinate selection/consent, owner-only fixed-origin free OSV queries, partial/failure/audit receipts and advisory UI. No source, keys, registry URLs or environment proxy credentials are sent.
 - [x] CycloneDX 1.6 export with stable identities, known edges and incomplete composition; exact npm and incomplete Python exports validate against the official release schema with external retrieval denied.
 - [x] Seventeen dependency tests; full suite 209 tests, 208 passed and one Windows symlink-privilege skip. Actual website: selection/consent rejection, one public-coordinate request returning five advisories, import evidence and reload persistence. Simulated page-two failure remains visibly incomplete.
-- [ ] Full dependency call/symbol reachability, verified upgrade/lock-regeneration workflows, more lock ecosystems, JS/TS flow and all remaining Stage 3 pillars/audit. This milestone does not finish Stage 3.
+- [ ] Full dependency call/symbol reachability, verified upgrade/lock-regeneration workflows, more lock ecosystems and all remaining Stage 3 pillars/audit. Bounded JS/TS flow is recorded below; these milestones do not finish Stage 3.
+
+## Stage 3 progress — bounded JavaScript / TypeScript flow
+
+- [x] Inspect current worker/domain contracts and research official grammar nodes, Node shell and VM semantics before implementation; record decisions in docs/JS_DATAFLOW.md.
+- [x] Bounded native JS/JSX/TS/TSX interpretation across direct helpers, ESM/CommonJS bindings and modeled sources/sinks; assumptions, unsupported semantics and missing optional grammars remain explicit.
+- [x] Combined coverage/gates, source viewer/SARIF, worker/model-identity/apply/publication guards, patch rechecks and incomplete evaluation refusal.
+- [x] Full suite: 225 tests, 224 passed, one Windows symlink-privilege skip; sixteen JS-flow tests, seven base-runtime fallback/HTTP checks, compile/JS checks and actual SARIF schema validation passed.
+- [x] Actual website: native cross-module path/source/coverage, reviewed free-Groq one-line textContent proposal, two Node tests per side and an exact reviewed setter probe failing before/passing after. Ready patch retained unapplied; this is not a browser exploit or full DOM compatibility claim.
+- [ ] Full semantic/whole-program reachability and the remaining Stage 3 dependency, remote-isolation, cross-repository, adversarial and audit requirements. Bounded native flow does not complete Stage 3.

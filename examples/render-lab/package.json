@@ -1,0 +1,6 @@
+{
+  "name": "rivet-render-lab",
+  "private": true,
+  "type": "module",
+  "description": "Intentionally unsafe HTML setter fixture; no dependencies or installation required"
+}
