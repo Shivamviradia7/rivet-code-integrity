@@ -45,6 +45,19 @@ class PostgresCase(unittest.TestCase):
         self.assertNotIn("rolledBack",self.store.get("fixture","one"))
         self.assertIsNotNone(self.store.get("fixture","two"))
 
+    def test_group_revisions_evidence_and_atomic_audit_on_jsonb(self):
+        engine=Engine(self.store,ROOT);path=self.root/"source";path.mkdir();(path/"main.py").write_text("VALUE=1\n")
+        repo=engine.add_repo({"path":str(path)});run=engine.start_scan(repo["id"],cloud=False,synchronous=True)
+        self.assertEqual(run["status"],"completed",run)
+        group=engine.groups.save({"reason":"SQL fixture revision","policy":{"name":"SQL group fixture","members":[repo["id"]],"enforce":True}})
+        self.assertEqual(engine.groups.check(group["id"])["state"],"passed")
+        prior=len(self.store.all("group_revisions"))
+        with patch.object(self.store,"event",side_effect=RuntimeError("Authored audit rollback")):
+            with self.assertRaises(RuntimeError):
+                engine.groups.save({"id":group["id"],"expectedRevision":group["revisionId"],"reason":"Rollback fixture","policy":group["revision"]["policy"]})
+        self.assertEqual(len(self.store.all("group_revisions")),prior)
+        self.assertEqual(engine.groups.detail(group["id"])["revisionId"],group["revisionId"])
+
     def test_sqlite_postgres_migration_dry_commit_verify_reverse(self):
         source=Store(self.root/"sqlite")
         source.put("repos",{"id":"repo","path":"C:/fixture","nested":[1,2,"λ"]})

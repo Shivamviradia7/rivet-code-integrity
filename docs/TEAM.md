@@ -2,6 +2,8 @@
 
 Team mode is optional; normal `python app.py` retains the personal localhost experience. This implementation serves one shared workspace on one app host. All members with read access can inspect its registered repositories, source excerpts, patches and receipts. It does not provide per-repository tenant isolation, SSO or a remote test sandbox.
 
+Stage 3 [repository groups](CROSS_REPOSITORY.md) add owner-versioned security/import/contract policies and architecture history over saved member evidence. They inherit this workspace access model: group membership grants no repository permissions and provides no confidentiality boundary. Only owners may revise policies, run retained group checks or accept previewed baselines through HTTP; viewers may inspect receipts. Use separate app/data/credential boundaries for repositories whose members must not share source access. Existing HTTPS origin, SCM allowlists, source consent and execution permissions remain independent.
+
 ## Provision accounts privately
 
 Use a separate interactive server terminal yourself. Passwords are entered twice with hidden input, never as command arguments, in chat, in logs, or as reversible database values.

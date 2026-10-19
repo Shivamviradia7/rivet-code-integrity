@@ -573,6 +573,7 @@ class Integrations:
             if not c or not c["enabled"] or not c["publishChecks"]:
                 raise ValueError("Enable status publication for this connection first")
             scm = scm or SCM(c)
+            self.engine.groups.require_scan(self.store.get("runs",job["runId"]))
             meta = scm.metadata(job["number"])
             if meta["head"] != job["head"] or meta["base"] != job["base"] or not meta["open"]:
                 self.store.update("review_jobs", identifier, status="superseded", phase="Status withheld: review head changed")

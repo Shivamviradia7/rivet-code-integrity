@@ -178,6 +178,8 @@ class Patches:
         from . import dataflow
         analysis_policy=dataflow.policy_hash()
         initial_policy=policy_digest(repo)
+        group_hash=self.groups.fingerprint(repo) if hasattr(self,"groups") else None
+        group_policies=None
         differential, benchmark = None, None
         updated = {**files, **{f["path"]: f["after"] for f in patch["files"]}}
         checks.append({"name": "Source preimages", "status": "passed", "detail": "All edited files match their scanned hashes."})
@@ -217,6 +219,12 @@ class Patches:
                     checks.append({"name": "Syntax · " + path, "status": "failed", "detail": str(exc)[:1500]})
             old_findings, old_graph = analyze(files, repo, repo.get("baseline"))
             new_findings, new_graph = analyze(updated, repo, repo.get("baseline"))
+            if hasattr(self,"groups") and self.groups.policies(repo):
+                from .groups import evidence
+                candidate=evidence(repo,{"id":"proposed:"+patch["id"]},updated,new_graph,new_findings,coverage)
+                group_policies=self.groups.assess(repo,candidate)
+                checks.append({"name":"Cross-repository policies","status":"passed" if group_policies["state"]=="passed" else "unavailable" if group_policies["state"]=="incomplete" else "failed",
+                    "detail":group_policies["state"]+": enforced group security, imports, drift and exact-artifact contracts on the proposed snapshot; peer evidence uses saved scans."})
             incomplete=any(g["parseErrors"] or g.get("dataflow",{}).get("budgetExceeded") or g.get("jsDataflow",{}).get("budgetExceeded") for g in [old_graph,new_graph])
             checks.append({"name":"Analysis coverage","status":"unavailable" if incomplete else "passed",
                 "detail":"Parsing or bounded dataflow did not complete; inspect scan coverage before applying." if incomplete else "Available bounded syntax/rule/dataflow passes finished. Optional JS/TS flow: "+new_graph.get("jsDataflow",{}).get("status","not-applicable")+". Unmodeled/dynamic behavior and runtime reachability remain outside this evidence."})
@@ -288,6 +296,10 @@ class Patches:
         if external_context!=self.context_hash(repo):
             checks.append({"name":"Stable external context","status":"failed","detail":"Repository context changed during verification; verify again."})
         current_repo=self.store.get("repos",repo["id"],repo)
+        if hasattr(self,"groups") and group_hash!=self.groups.fingerprint(current_repo):
+            checks.append({"name":"Stable group policies","status":"failed","detail":"Group revision, baseline, connection mapping or member evidence changed during verification."})
+        if group_policies and any(r["expires"]<time.time() for r in group_policies["groups"]):
+            checks.append({"name":"Fresh group evidence","status":"failed","detail":"Member evidence expired during verification; rescan and verify again."})
         if policy_digest(current_repo)!=initial_policy:
             checks.append({"name":"Stable repository policy","status":"failed","detail":"Repository execution or review policy changed during verification; verify again."})
         if run_reproduction and reproduction_hash!=self.reproductions.fingerprint(patch["id"]):
@@ -305,6 +317,7 @@ class Patches:
                    "level": "regression-tested" if run_tests and not blocking else "structural" if not blocking else "needs-review",
                    "passed": not blocking, "coverage": coverage, "contextHash": digest(json.dumps(files, sort_keys=True)),
                    "policyHash": initial_policy, "reviewPolicyHash": review_policy,"externalContextHash":external_context,
+                   "groupPolicyHash":group_hash,"groupPolicies":group_policies,
                    "verificationVersion":6,"differential":differential,"benchmark":benchmark,"remoteExecutionHash":remote_hash,"parserPolicyHash":parser_policy,"analysisPolicyHash":analysis_policy,
                    "dataflow":{"baseline":old_graph.get("dataflow"),"patched":new_graph.get("dataflow")},
                    "jsDataflow":{"baseline":old_graph.get("jsDataflow"),"patched":new_graph.get("jsDataflow")},
@@ -322,6 +335,7 @@ class Patches:
         if patch["status"] != "ready" or not receipt or not receipt["passed"]:
             raise ValueError("Patch must pass available verification before applying")
         self.remote_verification.require_current(repo,receipt)
+        if hasattr(self,"groups"):self.groups.require_current(repo,receipt)
         from .dataflow import require_current as current_analysis
         current_analysis(receipt)
         from .parsing import require_current

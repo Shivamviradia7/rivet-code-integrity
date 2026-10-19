@@ -41,6 +41,9 @@ class Engine:
         self.schedules = Schedules(self)
         from .dependencies import Dependencies
         self.dependencies=Dependencies(self)
+        from .groups import Groups
+        self.groups=Groups(self)
+        self.patches.groups=self.groups
 
     def lock(self, identifier):
         with self.guard:
@@ -157,7 +160,7 @@ class Engine:
                 "events": self.store.all("events")[:30], "version": VERSION, "appRoot": str(self.app_root),
                 "integrations": self.integrations.public(), "evaluations": self.evaluations.public(), "publications":self.store.all("publications")[:100],
                 "schedules":self.schedules.public(), "context":self.store.all("context")[:200],
-                "remoteRunner":self.remote_verification.public(),"parsers":parser_public()}
+                "remoteRunner":self.remote_verification.public(),"parsers":parser_public(),"groups":self.groups.public()}
 
     def start_scan(self, repo_id, mode="full", base="HEAD", cloud=True, synchronous=False, source=None):
         repo = self.repository(repo_id)
@@ -206,6 +209,7 @@ class Engine:
             baseline = repo.get("baseline")
             self.progress(run, "Building source graph", 25)
             found, graph = analyze(files, repo, baseline)
+            policy_candidates=list(found)
             run["analysisPolicyHash"]=graph["analysisPolicyHash"]
             from .dataflow import in_scope
             selected = set(files)
@@ -265,8 +269,14 @@ class Engine:
             run.update(status="completed", phase="Completed", progress=100, finishedAt=now(), findingCount=len(found),
                        durationMs=round((time.monotonic()-started)*1000))
             with self.store.atomic():
+                from .groups import evidence
+                policy_snapshot=evidence(repo,run,files,graph,policy_candidates,coverage)
+                self.store.put("policy_evidence",policy_snapshot)
                 self.store.put("runs", run)
-                self.store.update("repos", repo["id"], latestRun=run["id"])
+                self.store.update("repos", repo["id"], latestRun=run["id"],policyEvidence=run["id"])
+                if self.groups.policies(repo):
+                    run["coverage"]["groupPolicies"]=self.groups.assess(repo,policy_snapshot)
+                    self.store.put("runs",run)
                 self.store.event("scan.completed", repoId=repo["id"], runId=run["id"], count=len(found))
         except Exception as exc:
             # Sanitized operational messages only; never retain raw HTTP/provider payloads.
@@ -399,4 +409,4 @@ class Engine:
             results.append(result)
         return {"$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0", "runs": [{
             "tool": {"driver": {"name": "Rivet", "version": VERSION, "rules": list(rules.values())}},
-            "results":results,"properties":{"dataflow":run.get("coverage",{}).get("dataflow"),"jsDataflow":run.get("coverage",{}).get("jsDataflow")}}]}
+            "results":results,"properties":{"dataflow":run.get("coverage",{}).get("dataflow"),"jsDataflow":run.get("coverage",{}).get("jsDataflow"),"groupPolicies":run.get("coverage",{}).get("groupPolicies")}}]}

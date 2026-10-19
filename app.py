@@ -142,6 +142,12 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(200, engine.evaluations.public())
         elif url.path == "/api/schedules":
             self.respond(200,engine.schedules.public())
+        elif url.path == "/api/groups":
+            self.respond(200,engine.groups.public())
+        elif len(parts)==3 and parts[:2]==["api","groups"]:
+            self.respond(200,engine.groups.detail(parts[2]))
+        elif len(parts)==4 and parts[:2]==["api","groups"] and parts[3]=="baseline-preview":
+            self.respond(200,engine.groups.baseline_preview(parts[2]))
         elif len(parts) == 3 and parts[:2] == ["api", "runs"]:
             run = engine.store.get("runs", parts[2])
             if not run:
@@ -237,6 +243,12 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(200, self.server.auth.change_member(parts[2], data))
         elif parts == ["api", "repositories"]:
             self.respond(200, engine.add_repo(data))
+        elif parts == ["api","groups"]:
+            self.respond(200,engine.groups.save(data))
+        elif len(parts)==4 and parts[:2]==["api","groups"]:
+            if parts[3]=="check":self.respond(200,engine.groups.check(parts[2]))
+            elif parts[3]=="baseline":self.respond(200,engine.groups.baseline(parts[2],data))
+            else:raise ValueError("Unknown group operation")
         elif len(parts)==4 and parts[:2]==["api","runs"] and parts[3]=="advisories":
             run=store.get("runs",parts[2])
             if not run:raise ValueError("Run not found")

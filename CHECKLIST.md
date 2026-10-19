@@ -184,3 +184,12 @@ Never call a patch production-proven merely because it parses. Receipts distingu
 - [x] Full suite: 225 tests, 224 passed, one Windows symlink-privilege skip; sixteen JS-flow tests, seven base-runtime fallback/HTTP checks, compile/JS checks and actual SARIF schema validation passed.
 - [x] Actual website: native cross-module path/source/coverage, reviewed free-Groq one-line textContent proposal, two Node tests per side and an exact reviewed setter probe failing before/passing after. Ready patch retained unapplied; this is not a browser exploit or full DOM compatibility claim.
 - [ ] Full semantic/whole-program reachability and the remaining Stage 3 dependency, remote-isolation, cross-repository, adversarial and audit requirements. Bounded native flow does not complete Stage 3.
+
+## Stage 3 progress — cross-repository policies
+
+- [x] Inspect current scan, immutable snapshot, gate, verification, publication and role boundaries; research OpenAPI/AsyncAPI contracts and provenance before design. Record decisions in docs/CROSS_REPOSITORY.md.
+- [x] Explicit repository groups, immutable policy revisions, security/import/exact-artifact checks and versioned architecture baselines with provenance/audit.
+- [x] Enforced scan/integration/schedule and patch/apply/publication gates; stale policy, peer evidence and remote connection mapping refusal. Separate operator SQLite CI checks saved workspace evidence; ephemeral single-repository CI does not implicitly inherit groups.
+- [x] Group workspace, exact revision editing, previous check/history/baseline receipts, owner/CSRF controls and shared-workspace enterprise operator documentation. Grouping is not a repository ACL or signed attestation.
+- [x] Full suite 245 tests: 244 passed, one Windows symlink-privilege skip; four base-runtime checks also pass. Actual website: two local member scans, missing baseline refusal, exact edge preview/acceptance, passing contracts, deliberate boundary failure, three revisions and reload/history persistence. Actual operator CI passed without provider/source execution.
+- [ ] Semantic API/message compatibility, broader cross-repository context/reachability and all remaining Stage 3 requirements/audit. Exact-artifact equality is a bounded declared policy, not complete service-contract verification.

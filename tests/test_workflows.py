@@ -151,6 +151,18 @@ class WorkflowsCase(unittest.TestCase):
             with self.assertRaises(ValueError):self.engine.publications.preview(ready["id"])
             self.assertFalse(any(x[0]=="POST" for x in s.calls))
 
+    def test_new_group_policy_blocks_old_remote_publication_without_vendor_writes(self):
+        with self.remote() as (s,c,repo,ready):
+            path=self.root/"policy-source";path.mkdir();(path/"main.py").write_text("VALUE=1\n")
+            policy_repo=self.engine.add_repo({"path":str(path)})
+            self.store.update("connections",c["id"],policyRepoId=policy_repo["id"],publishChecks=True)
+            self.engine.groups.save({"reason":"Enforce newly reviewed group","policy":{"name":"Remote fixture policy","members":[policy_repo["id"]],"enforce":True}})
+            with self.assertRaisesRegex(ValueError,"Group policy"):
+                self.engine.publications.preview(ready["id"])
+            with self.assertRaisesRegex(ValueError,"Group policy"):
+                self.engine.integrations.publish("fixture_github")
+            self.assertFalse(any(x[0]=="POST" for x in s.calls))
+
     def test_preview_actor_binding_and_owner_recovery_after_uncertain_result(self):
         with self.remote(fail_pr=True) as (s,c,repo,ready):
             with self.store.as_actor({"id":"owner-a","role":"owner","name":"A"}):
