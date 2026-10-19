@@ -144,6 +144,12 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(200,engine.schedules.public())
         elif url.path == "/api/groups":
             self.respond(200,engine.groups.public())
+        elif url.path == "/api/adversarial":
+            self.respond(200,engine.adversarial.public())
+        elif len(parts)==4 and parts[:3]==["api","adversarial","runs"]:
+            record=engine.store.get("adversarial_runs",parts[3])
+            if not record:raise ValueError("AI-system test run not found")
+            self.respond(200,record,filename="rivet-ai-system-test.json")
         elif len(parts)==3 and parts[:2]==["api","groups"]:
             self.respond(200,engine.groups.detail(parts[2]))
         elif len(parts)==4 and parts[:2]==["api","groups"] and parts[3]=="baseline-preview":
@@ -245,6 +251,14 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(200, engine.add_repo(data))
         elif parts == ["api","groups"]:
             self.respond(200,engine.groups.save(data))
+        elif parts==["api","adversarial","profiles"]:
+            self.respond(200,engine.adversarial.save(data))
+        elif parts==["api","adversarial","preview"]:
+            self.respond(200,engine.adversarial.preview(data))
+        elif parts==["api","adversarial","runs"]:
+            self.respond(202,engine.adversarial.start(data))
+        elif len(parts)==5 and parts[:3]==["api","adversarial","runs"] and parts[4]=="cancel":
+            self.respond(200,engine.adversarial.cancel(parts[3]))
         elif len(parts)==4 and parts[:2]==["api","groups"]:
             if parts[3]=="check":self.respond(200,engine.groups.check(parts[2]))
             elif parts[3]=="baseline":self.respond(200,engine.groups.baseline(parts[2],data))

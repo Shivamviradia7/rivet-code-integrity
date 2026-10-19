@@ -44,6 +44,8 @@ class Engine:
         from .groups import Groups
         self.groups=Groups(self)
         self.patches.groups=self.groups
+        from .adversarial import Adversarial
+        self.adversarial=Adversarial(self)
 
     def lock(self, identifier):
         with self.guard:
@@ -160,7 +162,7 @@ class Engine:
                 "events": self.store.all("events")[:30], "version": VERSION, "appRoot": str(self.app_root),
                 "integrations": self.integrations.public(), "evaluations": self.evaluations.public(), "publications":self.store.all("publications")[:100],
                 "schedules":self.schedules.public(), "context":self.store.all("context")[:200],
-                "remoteRunner":self.remote_verification.public(),"parsers":parser_public(),"groups":self.groups.public()}
+                "remoteRunner":self.remote_verification.public(),"parsers":parser_public(),"groups":self.groups.public(),"adversarial":self.adversarial.public()}
 
     def start_scan(self, repo_id, mode="full", base="HEAD", cloud=True, synchronous=False, source=None):
         repo = self.repository(repo_id)

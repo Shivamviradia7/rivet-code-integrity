@@ -58,6 +58,18 @@ class PostgresCase(unittest.TestCase):
         self.assertEqual(len(self.store.all("group_revisions")),prior)
         self.assertEqual(engine.groups.detail(group["id"])["revisionId"],group["revisionId"])
 
+    def test_adversarial_attempt_admission_and_receipts_on_jsonb(self):
+        from tests.test_adversarial import TARGET,answer
+        import json
+        engine=Engine(self.store,ROOT)
+        with patch.dict(os.environ,{"RIVET_EVAL_TARGETS":json.dumps([TARGET])}):
+            engine.adversarial.save({"targetId":"fixture","expectedRevision":0,"enabled":True,"authorized":True,"authorization":"Disposable SQL fixture authorization","intervalMs":100})
+            preview=engine.adversarial.preview({"targetId":"fixture","caseIds":["control"]})
+            with patch.object(engine.adversarial,"request",side_effect=answer):r=engine.adversarial.start({"previewId":preview["previewId"],"allowTestRequests":True},synchronous=True)
+        self.assertEqual(r["state"],"passed");self.assertTrue(r["complete"])
+        self.assertEqual(self.store.all("adversarial_usage")[0]["count"],1)
+        self.assertEqual(self.store.all("adversarial_attempts")[0]["status"],"observed")
+
     def test_sqlite_postgres_migration_dry_commit_verify_reverse(self):
         source=Store(self.root/"sqlite")
         source.put("repos",{"id":"repo","path":"C:/fixture","nested":[1,2,"λ"]})

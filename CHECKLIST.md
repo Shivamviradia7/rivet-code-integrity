@@ -193,3 +193,11 @@ Never call a patch production-proven merely because it parses. Receipts distingu
 - [x] Group workspace, exact revision editing, previous check/history/baseline receipts, owner/CSRF controls and shared-workspace enterprise operator documentation. Grouping is not a repository ACL or signed attestation.
 - [x] Full suite 245 tests: 244 passed, one Windows symlink-privilege skip; four base-runtime checks also pass. Actual website: two local member scans, missing baseline refusal, exact edge preview/acceptance, passing contracts, deliberate boundary failure, three revisions and reload/history persistence. Actual operator CI passed without provider/source execution.
 - [ ] Semantic API/message compatibility, broader cross-repository context/reachability and all remaining Stage 3 requirements/audit. Exact-artifact equality is a bounded declared policy, not complete service-contract verification.
+
+## Stage 3 progress — authorized AI-system tests
+
+- [x] Research official OWASP/NIST guidance and inspect existing evaluation, network, role and receipt boundaries before design; record contracts in docs/ADVERSARIAL.md.
+- [x] Operator-registered targets, owner authorization/budgets, exact actor-bound single-use preview and bounded authenticated transport with no output-driven tools or destinations. HTTPS public-address pinning and a separate literal-loopback simulator mode.
+- [x] Versioned controls/direct/indirect/action/multi-turn suite; deterministic observations, incomplete/error/cancelled receipts, durable attempt admission, UTC budgets/pacing, audit and no raw output/canary/token retention.
+- [x] AI-system test workspace and deployment/protocol guide. Full suite: 263 tests, 262 passed and one Windows symlink-privilege skip; final strict-URL/base-runtime rerun: 21 passed. Actual website: missing consent refused, guarded 6/6 completed, leaky 6/6 with four observed violating cases, cancellation incomplete at 1/6, actual JSON export and reload/restart persistence. Simulators stopped and normal app target registry restored empty.
+- [ ] Real authorized AI-deployment acceptance and broader adversarial coverage, plus all other Stage 3 requirements and final audit. A simulator does not establish model or production security.
